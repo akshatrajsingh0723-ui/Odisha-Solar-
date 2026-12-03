@@ -17,6 +17,11 @@ Odisha Rooftop Solar Opportunity Explorer, Odisha Energy Innovathon 2027. Deadli
   except `data/raw/adoption/` (small evidence files).
 - `tests/` run with `pytest -q`. This includes a headless app run. Keep it passing before every commit.
 
+## Team split (until 13 Dec 2026)
+Three devices work in parallel with fixed file ownership; read `docs/TEAM_PLAN.md` before editing anything.
+Device A (this repo's owner machine) integrates and is the only one that pushes `main` (Render auto-deploys `main`).
+Solar-farm assumptions live in `app/farms.py::FarmParams` (device B), each with a sidebar control in `app/tab_farms.py`.
+
 ## Working notes
 - Use the venv: `.venv/Scripts/python` on Windows.
 - Memory is limited on the main dev machine. Stream large parquet files in batches (see `src/process_vida.py`) and never load all footprints at once.

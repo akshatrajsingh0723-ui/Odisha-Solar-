@@ -3,6 +3,9 @@ data/processed/
 data/raw/*
 # keep the small adoption evidence files (official PDFs, tracker snapshot) under version control
 !data/raw/adoption/
+# keep the small, dated OpenStreetMap solar snapshot (ODbL) as evidence
+!data/raw/osm/
+data/raw/osm/q_count.txt
 data/raw/adoption/*.txt
 data/raw/adoption/solentra_odisha_????-??-??.html
 data/raw/adoption/pmsg_home.html

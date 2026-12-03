@@ -15,6 +15,12 @@ Rebuild everything with `python src/fetch_data.py` (see README).
 | **Official adoption (state)**: Lok Sabha Unstarred Q 1698, answered 29-07-2026, Annexure (MNRE) | `data/raw/adoption/LokSabha_AU1698_2026-07-29_annexure.pdf`. **Odisha as on 27-07-2026: 1,43,890 installations; 1,44,978 households; Rs 692.34 cr CFA.** | Parliament public record | SHA-256 `618fcbe74a7b2ddcbd2190bca30eb02c84bcdfd19f5f932ce3959135da1551ce`, re-downloaded and matched. |
 | **District adoption**: Solentra PM Surya Ghar tracker, **THIRD-PARTY** (says it reads pmsuryaghar.gov.in daily since 29-08-2026; not affiliated with MNRE) | Snapshot of 2026-12-03 parsed to `solentra_odisha_districts_2026-12-03_raw.csv` and `solentra_odisha_daily_raw.csv`. The HTML page itself is **not redistributed** (no licence stated; publisher branding and contact details); only its hash is kept (`.html.sha256`). `--refresh-tracker` saves a new local snapshot. 30 districts: installs, applications, MW, average kW, subsidy, 7-day additions. | No licence stated; used as a labelled cross-check source | SHA-256 `56af8ee9e5955e1645804afc4dbb0b348560045289e43b26823218d12a24630d`. District rows sum to the page headline (3,08,404 installs; 4,76,685 applications). |
 
+| **Known solar installations**: OpenStreetMap via Overpass API (`power=generator` + `generator:source=solar`; `power=plant` + `plant:source=solar`) | `data/raw/osm/osm_solar_odisha_2026-12-03.json` (OSM base 2026-12-03T17:43Z). **326 features: 263 generators, 63 plants; none tagged `location=roof`.** Flattened to `app/data/osm_solar.csv` with a district join. Used only to flag a roof as "solar mapped in OSM". | **ODbL v1.0** (© OpenStreetMap contributors; stated in the Overpass response) | SHA-256 `0dfe0e7e4907dc525357edd63105a5fa447ae5bcb0dc07313467339df9410ff5` (also in the `.sha256` file next to it). `src/fetch_osm_solar.py --refresh` takes a new dated snapshot. |
+| **Rooftop site finder** (derived): the same VIDA footprints on a 0.01° grid (about 1.1 km) and the 300 largest roofs (≥ 500 m²) per district | `app/data/rooftop_grid.parquet` (106,025 cells; cell × district × area class × confidence class → count, roof m²) and `app/data/big_roofs.csv` (8,809 roofs: centre, bounding box, area, confidence, source) | **ODbL v1.0** (derived database) | `tests/test_model.py` checks that per-district grid counts equal `building_bins.csv` exactly for several filters, and that grid potential equals the district potential. |
+
+**Caveat for the rooftop finder:** OSM maps 326 solar features in Odisha, while the tracker counts 3,08,404 PM Surya Ghar installations, so
+"no solar mapped in OSM" must never be read as "roof without panels". The app shows this warning next to the map.
+
 ### Tracker vs official: plausibility check (state level only)
 Official count was 1,43,890 on 27-07-2026, and the tracker's first reading was 1,90,733 on 30-08-2026. That implies **1,378 installs/day** in between.
 The tracker's own observed rate afterwards is **1,239/day** (ratio 1.11). So the state total is plausible, and the gap with older figures is explained by time.
@@ -38,7 +44,7 @@ The app offers an "official-anchored" mode that keeps district shares but scales
 ## Open items (ranked)
 1. **Census 2011 roof-material and household tables per district** (ORGI NADA). These would turn the upper-bound potential into a realistic one and give a footprint-completeness check.
 2. Re-snapshot the tracker closer to the deadline (`python src/fetch_data.py --refresh-tracker`) and check for a newer parliamentary annexure.
-3. OSM rooftop-solar tags as a sanity layer once Overpass is reachable.
+3. ~~OSM rooftop-solar tags as a sanity layer~~ Done 2026-12-03 (326 features, see above). Too sparse to validate adoption; used only as a flag.
 4. Transcribe the OREDA government-building table as a separate layer.
 
 ## Attribution

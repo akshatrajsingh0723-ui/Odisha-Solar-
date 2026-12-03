@@ -5,7 +5,7 @@ All inputs come from app/data/ (sourced, see Methods tab). Assumptions are sideb
 """
 from __future__ import annotations
 
-import base64
+import importlib.util
 import math
 import sys
 from pathlib import Path
@@ -17,63 +17,18 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).parent))
 import model  # noqa: E402
+import tab_methods  # noqa: E402  (device C)
+import tab_rooftop  # noqa: E402  (device A)
+from ui import GAP_SCALE, REF_LINE, RING, SEQ, SERIES, TIER, TIER_ORDER, background_css, fmt, get_data, run  # noqa: E402
+
+# Solar farm screening (device B) plugs in by adding app/tab_farms.py with sidebar() and render(); no edit here needed.
+HAS_FARMS = importlib.util.find_spec("tab_farms") is not None
+if HAS_FARMS:
+    import tab_farms  # noqa: E402
 
 st.set_page_config(page_title="Odisha Rooftop Solar Explorer", page_icon="☀️", layout="wide")
 
-
-@st.cache_resource
-def background_css() -> str:
-    """Faded rooftop-solar photo behind the whole app (public domain, see Methods & data for credit).
-    Embedded as a data URI so it works on any host, with no static-file route needed."""
-    img = Path(__file__).parent / "assets" / "bg_solar_house.jpg"
-    if not img.exists():
-        return ""
-    uri = base64.b64encode(img.read_bytes()).decode()
-    return f"""
-<style>
-.stApp::before {{
-    content: ""; position: fixed; top: 0; left: 0; right: 0; height: 560px; z-index: 0; pointer-events: none;
-    background:
-        linear-gradient(to bottom, rgba(255,255,255,0.38) 0%, rgba(255,255,255,0.64) 45%, rgba(255,255,255,1) 100%),
-        url("data:image/jpeg;base64,{uri}") center 40% / cover no-repeat;
-}}
-[data-testid="stAppViewContainer"], [data-testid="stMain"], [data-testid="stHeader"] {{ background: transparent !important; }}
-[data-testid="stAppViewContainer"] > *, [data-testid="stHeader"] {{ position: relative; z-index: 1; }}
-[data-testid="stSidebar"] {{ background: rgba(242,246,236,0.94) !important; }}
-</style>"""
-
-
 st.markdown(background_css(), unsafe_allow_html=True)
-
-# Theme: muted forest green, white and mustard yellow (set in .streamlit/config.toml). No neon.
-# Sequential magnitude = one green ramp, light to dark. Priority tiers = ordinal greens (darkest = highest).
-# Yellow carries "attention": applications (pending work), caution notices and the under-adopting end of the gap scale.
-SEQ = ["#eef5e9", "#d3e6c8", "#b4d6a4", "#8fbf7c", "#6aa65c", "#4a8a46", "#2f6b3a", "#1f5a30"]
-TIER = {"High": "#1f5a30", "Medium": "#6aa65c", "Low": "#b4d6a4"}
-RING = "#ffffff"  # 2px surface-coloured ring around overlapping markers
-GAP_SCALE = ["#a87400", "#e3c36a", "#f6f3e8", "#9fcb8f", "#2f6b3a"]  # amber (fewer than expected) - warm white - green (more)
-SERIES = {"installs": "#2f6b3a", "applications": "#a87400", "official": "#1d2b1f"}
-REF_LINE = "#7a8577"
-TIER_ORDER = ["High", "Medium", "Low"]
-
-
-@st.cache_data
-def get_data():
-    return model.load_data()
-
-
-@st.cache_data
-def run(params: dict):
-    return model.compute(get_data(), model.Params(**params))
-
-
-def fmt(n: float, unit: str = "") -> str:
-    if n >= 1e7:
-        return f"{n/1e7:.2f} crore{unit}"
-    if n >= 1e5:
-        return f"{n/1e5:.2f} lakh{unit}"
-    return f"{n:,.0f}{unit}"
-
 
 data = get_data()
 meta = data["meta"]
@@ -110,9 +65,20 @@ with st.sidebar:
                    help="Signals a pipeline problem: inspection, net-metering, vendor delays.")
     w4 = st.slider("Untapped potential (MW, scale)", 0.0, 1.0, 0.20, 0.05,
                    help="Absolute size of the opportunity. Raising this pushes large districts up.")
+    st.subheader("Rooftop site finder")
+    home_max = st.select_slider("Home-size roof: below (m²)", [100, 200], value=200,
+                                help="Candidate roofs smaller than this are counted as home-size (one household). "
+                                     "Larger ones are shops, schools, offices, sheds or several houses detected as one.")
+    big_min = st.select_slider("Large-roof list: at least (m²)", [500, 1000, 2000, 5000], value=500,
+                               help="Roofs this big are listed one by one with coordinates. The list keeps the 300 largest per district.")
+    osm_m = st.slider("Match OSM solar within (m)", 0, 50, 15, 5,
+                      help="A roof counts as 'known solar' if an OpenStreetMap solar feature lies within this distance of its outline box.")
 
 params = dict(min_area_m2=min_area, min_confidence=min_conf, usable_fraction=usable, m2_per_kwp=m2kwp,
-              performance_ratio=pr, adoption_basis=basis, w_gap=w1, w_low_penetration=w2, w_low_conversion=w3, w_untapped=w4)
+              performance_ratio=pr, adoption_basis=basis, w_gap=w1, w_low_penetration=w2, w_low_conversion=w3, w_untapped=w4,
+              home_max_m2=home_max, big_roof_min_m2=big_min, osm_match_m=float(osm_m))
+with st.sidebar:
+    farm_params = tab_farms.sidebar() if HAS_FARMS else None
 df, summary = run(params)
 recon = model.reconciliation(data)
 
@@ -123,8 +89,8 @@ st.markdown(
     "(from 1.67 crore satellite-detected building footprints and NASA solar data) with **actual adoption** "
     "under PM Surya Ghar, district by district, and ranks where action would matter most."
 )
-tab_over, tab_map, tab_rank, tab_profile, tab_methods = st.tabs(
-    ["Overview", "Map", "Priority list", "District profile", "Methods & data"])
+TAB_NAMES = ["Overview", "Map", "Priority list", "District profile", "Rooftop sites"] +     (["Solar farm screening"] if HAS_FARMS else []) + ["Methods & data"]
+tab_over, tab_map, tab_rank, tab_profile, tab_roof, *tab_farm, tab_meth = st.tabs(TAB_NAMES)
 
 # ---------------- Overview ----------------
 with tab_over:
@@ -283,46 +249,15 @@ with tab_profile:
     for rec in r["recommendations"]:
         st.markdown(f"- {rec}")
 
-# ---------------- Methods & data ----------------
-with tab_methods:
-    st.markdown(f"""
-### How the numbers are made
-1. **Candidate rooftops** = building footprints ≥ {min_area} m² (Google V3 confidence ≥ {min_conf:.2f}; Microsoft footprints kept).
-2. **Technical potential (MW)** = candidate roof area × usable share ({usable:.2f}) ÷ {m2kwp:.1f} m² per kWp.
-3. **Annual generation (GWh)** = potential × GHI × 365 × performance ratio ({pr:.2f}). Uses horizontal irradiance, so tilt gain is ignored (conservative).
-4. **Installed** = PM Surya Ghar installations and capacity per district.
-5. **Penetration** = installed MW ÷ potential MW. **Converted** = installs ÷ applications.
-6. **Expected installs** = log-log fit of installs on candidate rooftops across districts. **Gap** = actual ÷ expected − 1.
-7. **Priority score** = 100 × weighted mean of percentile ranks (gap vs expected ↓, penetration ↓, conversion ↓, untapped MW ↑).
-8. **Suggestions** (heuristics): converted < 55% → clear pipeline; penetration below median and untapped above median → generate demand;
-   gap < −30% → investigate barriers; average system < 1.9 kW → small-system packages; footprint density < 25% of median → data check.
+# ---------------- Rooftop sites (app/tab_rooftop.py) ----------------
+with tab_roof:
+    tab_rooftop.render(data, df, params)
 
-### Known limitations (read before quoting numbers)
-- **Potential is an upper bound.** Footprints include all building types, and roof material (concrete vs thatch or tin) is not in the data yet. Census 2011 roof-material tables are the next data addition.
-- Footprints are machine-detected (Google V3 2023, Microsoft 2024) and contain errors; Census-2011 district boundaries differ slightly from today's.
-- NASA POWER is coarse (roughly 50-100 km grid cells), so solar resource barely differs between districts; it scales generation, not ranking.
-- District adoption numbers are from a third-party tracker. Its state total is plausible (check below); its district split is not independently verified.
-- No household-level, meter or DISCOM network data are used. Nothing is simulated.
+# ---------------- Solar farm screening (app/tab_farms.py, device B) ----------------
+if HAS_FARMS:
+    with tab_farm[0]:
+        tab_farms.render(data, df, params, farm_params)
 
-### Plausibility check: third-party tracker vs official figure (state level only)
-Official: **{recon['official_installs']:,}** installations on {recon['official_date']} (Lok Sabha). Tracker's first reading:
-**{recon['tracker_first_installs']:,}** on {recon['tracker_first_date']}. That implies **{recon['implied_rate_per_day']:,.0f} installs/day**
-in between, close to the tracker's own observed rate of **{recon['tracker_rate_per_day']:,.0f}/day** afterwards
-(ratio {recon['rate_ratio']:.2f}). The **state total** is therefore plausible. This check says nothing about the **district split**,
-which no official source we found publishes; treat district figures as unverified third-party data.
-
-### Sources
-| Data | Source | Licence |
-|---|---|---|
-| Building footprints ({meta['buildings']['buildings_in_odisha']:,} in Odisha) | {meta['buildings']['source']} | {meta['buildings']['licence']} |
-| District boundaries | {meta['boundaries']['source']} | {meta['boundaries']['licence']} |
-| Solar resource | {meta['solar']['source']} | NASA POWER terms |
-| Official state adoption | {meta['official_state']['source']} | Public record |
-| District adoption | [{meta['tracker']['source']}]({meta['tracker']['url']}), snapshot {meta['tracker']['as_on']} | Third-party |
-
-Raw files carry SHA-256 hashes in `DATA.md` so every number can be traced back to a saved original.
-""")
-    st.caption("Background photo: rooftop solar PV system, San Pasqual, California (illustration only, not Odisha). "
-               "Photo by Laksh Muchhal, U.S. Department of Energy, public domain, via Wikimedia Commons.")
-    st.caption("Footprint data: Google-Microsoft Open Buildings combined by VIDA (ODbL). Contains Google Open Buildings and "
-               "Microsoft Global ML Building Footprints. Solar data: NASA Langley Research Center POWER Project.")
+# ---------------- Methods & data (app/tab_methods.py, device C) ----------------
+with tab_meth:
+    tab_methods.render(data, df, summary, recon, params, farm_params)

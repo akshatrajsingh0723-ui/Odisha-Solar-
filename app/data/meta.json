@@ -30,5 +30,25 @@
  "boundaries": {
   "source": "DataMeet Census-2011 districts",
   "licence": "CC BY 4.0"
+ },
+ "rooftop_grid": {
+  "grid_deg": 0.01,
+  "lon0": 81.0,
+  "lat0": 17.5,
+  "big_min_m2": 500,
+  "top_n": 300,
+  "licence": "ODbL v1.0 (derived from the building footprints)"
+ },
+ "osm_solar": {
+  "source": "OpenStreetMap via Overpass API: power=generator + generator:source=solar, and power=plant + plant:source=solar",
+  "licence": "ODbL v1.0 (\u00a9 OpenStreetMap contributors)",
+  "snapshot": "osm_solar_odisha_2026-12-03.json",
+  "as_on": "2026-12-03",
+  "sha256": "0dfe0e7e4907dc525357edd63105a5fa447ae5bcb0dc07313467339df9410ff5",
+  "features": 326,
+  "by_kind": {
+   "other": 263,
+   "plant": 63
+  }
  }
 }

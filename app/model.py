@@ -36,6 +36,10 @@ class Params:
     w_low_penetration: float = 0.30  # small share of potential installed
     w_low_conversion: float = 0.15   # applications not turning into installs (pipeline problem)
     w_untapped: float = 0.20         # absolute untapped MW (scale)
+    # Rooftop site finder
+    home_max_m2: int = 200           # candidate roofs below this size count as home-size (one household, a few kW)
+    big_roof_min_m2: int = 500       # roofs at least this big go to the large-roof list (institutions, offices, sheds)
+    osm_match_m: float = 15.0        # an OSM solar feature within this distance of a roof's bounding box marks it "known solar"
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -50,6 +54,11 @@ def load_data(data_dir: Path = DATA) -> dict:
         "daily": pd.read_csv(data_dir / "tracker_daily.csv", parse_dates=["date"]),
         "geojson": json.loads((data_dir / "districts.geojson").read_text()),
         "meta": json.loads((data_dir / "meta.json").read_text()),
+        # Rooftop site finder (see src/process_rooftop_grid.py and src/fetch_osm_solar.py)
+        "grid": pd.read_parquet(data_dir / "rooftop_grid.parquet").astype(
+            {"count": "int64", "area_m2": "float64", "district": str, "area_cls": str, "conf_cls": str}),
+        "big_roofs": pd.read_csv(data_dir / "big_roofs.csv"),
+        "osm_solar": pd.read_csv(data_dir / "osm_solar.csv"),
     }
 
 
@@ -207,3 +216,89 @@ def reconciliation(data: dict) -> dict:
         "implied_rate_per_day": float(implied_rate), "tracker_rate_per_day": float(tracker_rate),
         "rate_ratio": float(implied_rate / tracker_rate),
     }
+
+
+# ---------------- Rooftop site finder ----------------
+# Lower edge of each grid area class written by src/process_rooftop_grid.py (footprints under 20 m2 are not in the grid).
+GRID_AREA_LOW = {"20-40": 20, "40-60": 40, "60-100": 60, "100-200": 100, ">=200": 200}
+M_PER_DEG_LAT = 111_320.0
+
+
+def _grid_filter(grid: pd.DataFrame, p: Params) -> pd.DataFrame:
+    """Same size and confidence rule as candidate_buildings(), applied to the grid."""
+    low = grid["area_cls"].map(GRID_AREA_LOW)
+    conf_low = grid["conf_cls"].map(CONF_BIN_LOW)
+    conf_ok = conf_low.isna() | (conf_low >= p.min_confidence - 1e-9)
+    return grid[(low >= p.min_area_m2) & conf_ok].assign(home=low < p.home_max_m2)
+
+
+def cell_bounds(cell_id: pd.Series | np.ndarray, gm: dict) -> tuple[np.ndarray, np.ndarray]:
+    """Lower-left (lon, lat) of grid cells. cell_id = iy * 1000 + ix."""
+    cid = np.asarray(cell_id)
+    return gm["lon0"] + (cid % 1000) * gm["grid_deg"], gm["lat0"] + (cid // 1000) * gm["grid_deg"]
+
+
+def rooftop_cells(data: dict, p: Params, district: str | None = None) -> pd.DataFrame:
+    """Candidate roofs per grid cell (about 1 km), with home-size vs larger split, potential kWp, generation and
+    the number of solar features mapped in OpenStreetMap in the cell."""
+    gm = data["meta"]["rooftop_grid"]
+    g = data["grid"] if district is None else data["grid"][data["grid"]["district"] == district]
+    g = _grid_filter(g, p)
+    keys = ["cell_id", "district"]
+    out = g.groupby(keys).agg(candidates=("count", "sum"), roof_area_m2=("area_m2", "sum")).reset_index()
+    home = g[g["home"]].groupby(keys)["count"].sum().rename("home_roofs")
+    out = out.merge(home, on=keys, how="left").fillna({"home_roofs": 0})
+    out["larger_roofs"] = out["candidates"] - out["home_roofs"]
+    out["lon"], out["lat"] = cell_bounds(out["cell_id"], gm)
+    out["lon"] += gm["grid_deg"] / 2
+    out["lat"] += gm["grid_deg"] / 2
+    out["cell_km2"] = (gm["grid_deg"] * M_PER_DEG_LAT / 1000) ** 2 * np.cos(np.radians(out["lat"]))
+    out["roofs_per_km2"] = out["candidates"] / out["cell_km2"]
+    out["potential_kwp"] = out["roof_area_m2"] * p.usable_fraction / p.m2_per_kwp
+    ghi = data["solar"].set_index("district")["ghi_kwh_m2_day"]
+    out["potential_mwh"] = out["potential_kwp"] * out["district"].map(ghi) * 365 * p.performance_ratio / 1000
+    osm = data["osm_solar"]
+    ox = np.floor((osm["lon"] - gm["lon0"]) / gm["grid_deg"]).astype(int)
+    oy = np.floor((osm["lat"] - gm["lat0"]) / gm["grid_deg"]).astype(int)
+    out["osm_solar_mapped"] = out["cell_id"].map(pd.Series(oy * 1000 + ox).value_counts()).fillna(0).astype(int)
+    return out.sort_values("potential_kwp", ascending=False).reset_index(drop=True)
+
+
+def known_solar(roofs: pd.DataFrame, osm: pd.DataFrame, buffer_m: float) -> np.ndarray:
+    """True where an OSM solar feature lies inside a roof's bounding box grown by buffer_m metres.
+    False does NOT mean the roof has no panels: OSM maps only a tiny share of installations."""
+    if roofs.empty or osm.empty:
+        return np.zeros(len(roofs), bool)
+    dlat = buffer_m / M_PER_DEG_LAT
+    dlon = buffer_m / (M_PER_DEG_LAT * np.cos(np.radians(roofs["lat"].to_numpy())))
+    ox, oy = osm["lon"].to_numpy()[None, :], osm["lat"].to_numpy()[None, :]
+    inside = ((ox >= (roofs["xmin"].to_numpy() - dlon)[:, None]) & (ox <= (roofs["xmax"].to_numpy() + dlon)[:, None])
+              & (oy >= (roofs["ymin"].to_numpy() - dlat)[:, None]) & (oy <= (roofs["ymax"].to_numpy() + dlat)[:, None]))
+    return inside.any(axis=1)
+
+
+def big_roofs(data: dict, p: Params, district: str | None = None) -> pd.DataFrame:
+    """The largest roofs per district (pipeline keeps the top N >= 500 m2), filtered by the sidebar rules,
+    with estimated system size, generation and an OSM 'known solar' flag."""
+    b = data["big_roofs"] if district is None else data["big_roofs"][data["big_roofs"]["district"] == district]
+    conf_ok = b["confidence"].isna() | (b["confidence"] >= p.min_confidence - 1e-9)
+    b = b[conf_ok & (b["area_in_meters"] >= p.big_roof_min_m2)].copy()
+    b["system_kwp"] = b["area_in_meters"] * p.usable_fraction / p.m2_per_kwp
+    ghi = data["solar"].set_index("district")["ghi_kwh_m2_day"]
+    b["generation_mwh"] = b["system_kwp"] * b["district"].map(ghi) * 365 * p.performance_ratio / 1000
+    b["known_solar_osm"] = known_solar(b, data["osm_solar"], p.osm_match_m)
+    b = b.sort_values("area_in_meters", ascending=False)
+    b["rank_in_district"] = b.groupby("district").cumcount() + 1
+    return b.reset_index(drop=True)
+
+
+def cells_geojson(cells: pd.DataFrame, gm: dict) -> dict:
+    """Square polygons for grid cells (feature id = cell_id) for a choropleth map."""
+    x0, y0 = cell_bounds(cells["cell_id"], gm)
+    d = gm["grid_deg"]
+    feats = [{"type": "Feature", "id": int(c),
+              "geometry": {"type": "Polygon", "coordinates": [[[round(x, 4), round(y, 4)], [round(x + d, 4), round(y, 4)],
+                                                                [round(x + d, 4), round(y + d, 4)], [round(x, 4), round(y + d, 4)],
+                                                                [round(x, 4), round(y, 4)]]]}}
+             for c, x, y in zip(cells["cell_id"], x0, y0)]
+    return {"type": "FeatureCollection", "features": feats}

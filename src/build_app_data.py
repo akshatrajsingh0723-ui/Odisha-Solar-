@@ -62,7 +62,26 @@ for r in rows:
     daily.append({"date": date(2026, m, int(day)).isoformat(), "applications": num(r[1]), "installs": num(r[2])})
 pd.DataFrame(daily).sort_values("date").to_csv(f"{OUT}/tracker_daily.csv", index=False)
 
-# 5. Metadata: official anchors and provenance (shown in the app's Methods tab).
+# 5. Rooftop site finder: ~1 km grid of candidate roofs, largest roofs per district (both ODbL, from VIDA),
+#    and solar features mapped in OpenStreetMap (ODbL). See src/process_rooftop_grid.py and src/fetch_osm_solar.py.
+grid = pd.read_parquet("data/processed/rooftop_grid.parquet")
+assert grid["count"].max() < 2**16
+# Roof area summed per cell and class is rounded to whole m2: halves the file (about 4 MB) and is far below the data's precision.
+grid = grid.assign(area_m2=grid["area_m2"].round(0)).astype(
+    {"cell_id": "int32", "count": "uint16", "area_m2": "uint32", "district": "category", "area_cls": "category", "conf_cls": "category"})
+grid.sort_values(["district", "cell_id", "area_cls", "conf_cls"]).to_parquet(
+    f"{OUT}/rooftop_grid.parquet", index=False, compression="zstd", compression_level=19)
+pd.read_csv("data/processed/big_roofs.csv").to_csv(f"{OUT}/big_roofs.csv", index=False)
+grid_meta = json.load(open("data/processed/rooftop_grid_meta.json"))
+osm = pd.read_csv("data/processed/osm_solar_odisha.csv")
+_pts = gpd.GeoDataFrame(osm, geometry=gpd.points_from_xy(osm["lon"], osm["lat"]), crs=4326)
+_dist = gpd.read_file("data/processed/odisha_districts_2011.geojson")[["DISTRICT", "geometry"]].to_crs(4326)
+osm = gpd.sjoin(_pts, _dist, how="left", predicate="within").rename(columns={"DISTRICT": "district"})
+osm = pd.DataFrame(osm.drop(columns=["geometry", "index_right"]))
+osm.to_csv(f"{OUT}/osm_solar.csv", index=False)
+osm_snap = sorted(f for f in os.listdir("data/raw/osm") if re.fullmatch(r"osm_solar_odisha_\d{4}-\d\d-\d\d\.json", f))[-1]
+
+# 6. Metadata: official anchors and provenance (shown in the app's Methods tab).
 meta = {
     "built": date.today().isoformat(),
     "official_state": {
@@ -86,6 +105,14 @@ meta = {
     },
     "solar": {"source": "NASA POWER climatology API v2.10.2, Jan 2001 - Dec 2025, one point per district"},
     "boundaries": {"source": "DataMeet Census-2011 districts", "licence": "CC BY 4.0"},
+    "rooftop_grid": {**grid_meta, "licence": "ODbL v1.0 (derived from the building footprints)"},
+    "osm_solar": {
+        "source": "OpenStreetMap via Overpass API: power=generator + generator:source=solar, and power=plant + plant:source=solar",
+        "licence": "ODbL v1.0 (© OpenStreetMap contributors)",
+        "snapshot": osm_snap, "as_on": osm_snap[-15:-5],
+        "sha256": sha256(f"data/raw/osm/{osm_snap}"),
+        "features": int(len(osm)), "by_kind": {k: int(v) for k, v in osm["kind"].value_counts().items()},
+    },
 }
 json.dump(meta, open(f"{OUT}/meta.json", "w"), indent=1)
 for f in sorted(os.listdir(OUT)):
