@@ -4,5 +4,14 @@ headless = true
 [browser]
 gatherUsageStats = false
 
-# No [theme] section on purpose: Streamlit then follows the viewer's light/dark setting,
-# and the app picks matching chart colours via st.context.theme.
+# Muted green / white / yellow theme (no neon): forest green primary, white page, pale sage panels, mustard accents.
+[theme]
+base = "light"
+primaryColor = "#2f6b3a"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f2f6ec"
+textColor = "#1d2b1f"
+greenColor = "#2f6b3a"
+yellowColor = "#b8860b"
+blueColor = "#2f6b3a"
+orangeColor = "#a87400"

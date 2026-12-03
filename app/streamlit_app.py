@@ -19,18 +19,15 @@ import model  # noqa: E402
 
 st.set_page_config(page_title="Odisha Rooftop Solar Explorer", page_icon="☀️", layout="wide")
 
-# Palette (validated reference palette from the dataviz method): one sequential blue ramp,
-# ordinal tiers drawn from that ramp, status colours reserved for warnings.
-SEQ = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"]
-TIER = {"High": "#0e3d7e", "Medium": "#2370cd", "Low": "#84b9f3"}
+# Theme: muted forest green, white and mustard yellow (set in .streamlit/config.toml). No neon.
+# Sequential magnitude = one green ramp, light to dark. Priority tiers = ordinal greens (darkest = highest).
+# Yellow carries "attention": applications (pending work), caution notices and the under-adopting end of the gap scale.
+SEQ = ["#eef5e9", "#d3e6c8", "#b4d6a4", "#8fbf7c", "#6aa65c", "#4a8a46", "#2f6b3a", "#1f5a30"]
+TIER = {"High": "#1f5a30", "Medium": "#6aa65c", "Low": "#b4d6a4"}
 RING = "#ffffff"  # 2px surface-coloured ring around overlapping markers
-try:  # dark theme: reverse the ordinal ramp so "High" stays the most prominent against a dark surface
-    if st.context.theme.type == "dark":
-        TIER = {"High": "#9dc8f7", "Medium": "#338ced", "Low": "#1757ac"}
-        RING = "#0e1117"
-except Exception:
-    pass
-SERIES = {"installs": "#257de0", "applications": "#f47230", "official": "#00b894"}
+GAP_SCALE = ["#a87400", "#e3c36a", "#f6f3e8", "#9fcb8f", "#2f6b3a"]  # amber (fewer than expected) - warm white - green (more)
+SERIES = {"installs": "#2f6b3a", "applications": "#a87400", "official": "#1d2b1f"}
+REF_LINE = "#7a8577"
 TIER_ORDER = ["High", "Medium", "Low"]
 
 
@@ -101,11 +98,11 @@ st.markdown(
     "under PM Surya Ghar, district by district, and ranks where action would matter most."
 )
 if basis == "tracker":
-    st.info(
+    st.warning(
         f"District adoption figures come from a **third-party tracker** (as on {meta['tracker']['as_on']}), which reads the "
         f"national portal. The latest **official** figure is {meta['official_state']['installs']:,} installations "
         f"(Lok Sabha, as on {meta['official_state']['as_on']}). See *Methods & data* for the plausibility check.",
-        icon="ℹ️",
+        icon="⚠️",
     )
 
 tab_over, tab_map, tab_rank, tab_profile, tab_methods = st.tabs(
@@ -136,7 +133,7 @@ with tab_over:
     sc.update_traces(marker=dict(size=11, line=dict(width=2, color=RING)))
     line = df.sort_values("candidates")
     sc.add_trace(go.Scatter(x=line["candidates"], y=line["expected_installs"], mode="lines", name="Expected from building stock",
-                            line=dict(width=2, color="#9c9c9c", dash="dot"), hoverinfo="skip"))
+                            line=dict(width=2, color=REF_LINE, dash="dot"), hoverinfo="skip"))
     # Direct-label only the three most under-adopting districts (log axes take log10 coordinates).
     for _, r in df.nsmallest(3, "adoption_gap_pct").iterrows():
         sc.add_annotation(x=math.log10(r["candidates"]), y=math.log10(max(r["installs"], 1)), text=r["district"],
@@ -157,7 +154,7 @@ with tab_over:
                             line=dict(width=2, color=SERIES["installs"]),
                             hovertemplate="%{x|%d %b %Y}<br>%{y:,} installations<extra></extra>"))
     ts.add_trace(go.Scatter(x=daily["date"], y=daily["applications"], name="Applications (tracker)", mode="lines",
-                            line=dict(width=2, color=SERIES["applications"]),
+                            line=dict(width=2, color=SERIES["applications"], dash="dash"),
                             hovertemplate="%{x|%d %b %Y}<br>%{y:,} applications<extra></extra>"))
     ts.add_trace(go.Scatter(x=[pd.Timestamp(meta["official_state"]["as_on"])], y=[meta["official_state"]["installs"]],
                             name="Official installations (Lok Sabha)", mode="markers",
@@ -185,8 +182,8 @@ with tab_map:
     label, f = METRICS[metric]
     if metric == "adoption_gap_pct":
         lim = float(df[metric].abs().quantile(0.9))
-        scale, rng = ["#d02f30", "#f19a9a", "#efefef", "#84b9f3", "#1757ac"], (-lim, lim)
-        st.caption("Diverging scale: red = fewer installs than expected from building stock, blue = more.")
+        scale, rng = GAP_SCALE, (-lim, lim)
+        st.caption("Diverging scale: amber = fewer installs than expected from building stock, green = more.")
     else:
         scale, rng = SEQ, (float(df[metric].min()), float(df[metric].max()))
     m = px.choropleth_map(
