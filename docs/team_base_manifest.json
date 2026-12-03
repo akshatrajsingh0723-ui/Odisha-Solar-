@@ -1,6 +1,6 @@
 {
- "base_id": "597e78c",
- "created": "2026-12-03T23:40:20",
+ "base_id": "cd7d2a1",
+ "created": "2026-12-03T23:40:52",
  "files": {
   ".dockerignore": "c9758539205d06599ffc588748cf6d13c49de127f065367c304437b2d3c1a92e",
   ".gitattributes": "9be97f6fd44c83f7acec959651c25846c2259c3cebaaf94842f3c192794c3b77",
@@ -89,7 +89,7 @@
   "src/vida_download.py": "26498150ea3211f4f750383cfd52b51572410adfd28d919ddfa514545ebc7399",
   "tests/test_app.py": "ac13f923baf142618540da405fc3a57c4b18d79926f1fe7272594d2a61da8fb5",
   "tests/test_model.py": "25249d91e7180d7351a83950b18737dae6c04801317cd0a2789d771814ef89c5",
-  "tools/team_handoff.py": "e453b5cad0a04ad2a56b1fa8200b38d22ce3a4f88db0a5bdd62edc2d3b67099a",
+  "tools/team_handoff.py": "862c8effd9de2ee8654eae617f2fd32fe710efdadfb0764eb002fcb1eb12ea26",
   "tools/team_ownership.json": "40a6f550b6b809f52b19f0d12511beaef153ec54ee3716cb3a09ee2115e00d54"
  }
 }
