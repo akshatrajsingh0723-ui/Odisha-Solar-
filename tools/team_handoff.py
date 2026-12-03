@@ -40,13 +40,14 @@ def owner(path: str, own: dict) -> str:
     return hits[0] if hits else "A"
 
 
-def walk_tree() -> dict[str, str]:
+def walk_tree(base_files: dict) -> dict[str, str]:
+    """Hash the working tree. Under data/raw/ and data/processed/ only files that are part of the base are looked at."""
     out = {}
     for dirpath, dirnames, filenames in os.walk(ROOT):
         dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
         for f in filenames:
             rel = Path(dirpath, f).relative_to(ROOT).as_posix()
-            if (rel.startswith(SKIP_PREFIXES) or f in SKIP_FILES or f.endswith((".pyc", ".log"))
+            if ((rel.startswith(SKIP_PREFIXES) and rel not in base_files) or f in SKIP_FILES or f.endswith((".pyc", ".log"))
                     or fnmatch.fnmatch(f, "handoff_*.zip") or rel == MANIFEST):
                 continue
             out[rel] = norm_sha(Path(dirpath, f).read_bytes())
@@ -61,7 +62,8 @@ def load_json(path: str) -> dict:
 
 
 def diff(manifest: dict) -> tuple[dict, list]:
-    tree, base = walk_tree(), manifest["files"]
+    base = manifest["files"]
+    tree = walk_tree(base)
     changed = {p: h for p, h in tree.items() if base.get(p) != h}
     deleted = sorted(p for p in base if p not in tree)
     return changed, deleted
