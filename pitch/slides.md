@@ -12,7 +12,7 @@ title: Odisha Rooftop Solar Opportunity Explorer
 
 **Where should rooftop solar adoption be accelerated, district by district and roof by roof?**
 
-Odisha Energy Innovathon 2027 · draft · numbers from app base cd7d2a1, tracker as on 3 Dec 2026, generated 4 Dec 2026
+Odisha Energy Innovathon 2027 · draft · numbers from app commit 0564edf (base 109a05f), tracker as on 3 Dec 2026, generated 4 Dec 2026
 
 <!-- Say: we built a decision tool for OREDA and the DISCOMs from public data only, and we check on random samples how often
      its site lists are right (results on the validation slide). -->
@@ -75,19 +75,20 @@ Odisha Energy Innovathon 2027 · draft · numbers from app base cd7d2a1, tracker
 
 ## Solar farm screening (a separate layer)
 
-- Numbers come from the solar farm layer once it is integrated into the app.
-- Open land from land-cover data, with slope and distance to substations. Cropland counts **only as agrivoltaic (stilt)**: the PM-KUSUM guidelines (2019 text) allow agricultural land only for stilt-mounted plants.
+- With the default sidebar settings, 1,035 candidate patches of open land (shrub, grass, bare) pass the screen: 75,197 ha, about 46,418 MW at 1.62 ha per MW (an assumption slider).
+- Open land from ESA WorldCover land cover on a one-hectare grid, with slope (Copernicus DEM) and distance to OpenStreetMap substations. Cropland counts **only as agrivoltaic (stilt)**: the PM-KUSUM guidelines (2019 text) allow agricultural land only in stilt fashion.
+- PM-KUSUM plant size and substation distance are used as **benchmarks only**: MNRE has set a closing date for completions under the scheme, and its successor is still a proposal. Patches are **not** PM-KUSUM sites.
 - Farm MW is **never added** to rooftop potential.
 - Land cover cannot show ownership, grazing commons, legal forest status or Fifth Schedule areas. These are **candidates, not sites**.
 
-<!-- Before the final pitch: confirm device B's DATA.md row for the PM-KUSUM guideline (saved and hashed), and whether a later
-     revision changed the land rules. If not checked, say "per the guidelines' (2019 text); later revisions not checked". -->
+<!-- Sources for the PM-KUSUM statements: DATA.md, evidence documents (PM-KUSUM guidelines, comprehensive guidelines, MNRE office
+     memoranda), saved and hashed by src/farm_sources.py. -->
 
 ---
 
 ## Validation: is a listed site what it seems?
 
-- Random samples (seed 2026): 50 large roofs drawn at random from 8,727, hand-labelling on imagery not started yet; a sample of 30 open-land patches will be drawn from an interim build of the farm layer. We record labels only and copy no imagery.
+- Random samples (seed 2026): 50 large roofs drawn at random from 8,727, hand-labelling on imagery not started yet; 30 open-land patches drawn, labelling not started yet. We record labels only and copy no imagery.
 - **Large roofs:** result pending (labelling not started yet).
 - **Roofs with no solar mapped in OSM:** pending (needs the roof labels).
 - **Farm patches:** result pending.

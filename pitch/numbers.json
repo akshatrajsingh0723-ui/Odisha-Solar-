@@ -6,7 +6,7 @@
   "how": "date this file was generated"
  },
  "base_id": {
-  "shown": "base cd7d2a1",
+  "shown": "commit 0564edf (base 109a05f)",
   "value": {
    "changed_or_uncommitted_model_or_data_files": []
   },
@@ -206,7 +206,7 @@
  },
  "spearman_size": {
   "shown": "0.12",
-  "value": 0.11680943447517574,
+  "value": 0.11680943447517576,
   "source": "app/model.py compute() with default Params (the app's default sidebar)",
   "how": "rank correlation of priority score with candidate roofs"
  },
@@ -218,13 +218,13 @@
  },
  "loo_error": {
   "shown": "56%",
-  "value": 56.332092889200105,
+  "value": 56.332092889200034,
   "source": "app/model.py compute() with default Params (the app's default sidebar)",
   "how": "leave-one-out median absolute error of that fit, expm1(|log residual|)"
  },
  "loo_factor": {
   "shown": "1.56\u00d7",
-  "value": 1.5633209288920011,
+  "value": 1.5633209288920002,
   "source": "app/model.py compute() with default Params (the app's default sidebar)",
   "how": "the same error as a factor either way: 1 + loo_error"
  },
@@ -337,10 +337,10 @@
   "how": "confidence level of the Wilson intervals"
  },
  "val_samples": {
-  "shown": "50 large roofs drawn at random from 8,727, hand-labelling on imagery not started yet; a sample of 30 open-land patches will be drawn from an interim build of the farm layer",
+  "shown": "50 large roofs drawn at random from 8,727, hand-labelling on imagery not started yet; 30 open-land patches drawn, labelling not started yet",
   "value": {
    "roofs_n": 0,
-   "farms_n": null
+   "farms_n": 0
   },
   "source": "app/data/validation_summary.json (src/validation_report.py, from docs/validation/*.csv)",
   "how": "sample sizes and labelling status"
@@ -378,11 +378,14 @@
  "val_farms": {
   "shown": "result pending",
   "value": {
-   "status": null,
-   "n": null,
-   "n_yes": null,
+   "status": "not_started",
+   "n": 0,
+   "n_yes": 0,
    "precision": null,
-   "wilson_95": null,
+   "wilson_95": [
+    null,
+    null
+   ],
    "checked_on": null
   },
   "source": "app/data/validation_summary.json (src/validation_report.py, from docs/validation/*.csv)",
@@ -395,9 +398,14 @@
   "how": "widest half-width of the intervals shown, or the worst case for the roof sample (at 50% precision) before any are shown"
  },
  "farm_summary": {
-  "shown": "Numbers come from the solar farm layer once it is integrated into the app.",
-  "value": null,
-  "source": "not available here (app/farms.py absent)",
+  "shown": "With the default sidebar settings, 1,035 candidate patches of open land (shrub, grass, bare) pass the screen: 75,197 ha, about 46,418 MW at 1.62 ha per MW (an assumption slider).",
+  "value": {
+   "land_basis": "open",
+   "patches": 1035,
+   "area_ha": 75197.06,
+   "capacity_mw": 46417.93827160493
+  },
+  "source": "app/farms.py screen() with default FarmParams (land_basis open); app/data/farm_patches.csv",
   "how": "patches, hectares and MW passing the default farm screen"
  }
 }
