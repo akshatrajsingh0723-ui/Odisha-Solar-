@@ -18,5 +18,16 @@
    "min_confidence": 0.7
   },
   "drawn_on": "2026-12-04"
+ },
+ "farms": {
+  "n": 30,
+  "population_size": 8292,
+  "population": "app/data/farm_patches.csv rows with land_basis == 'open' (shipped build, 2026-12-04)",
+  "order_before_draw": [
+   "patch_id"
+  ],
+  "source": "data/processed/farm_patches_for_sampling.csv (byte copy of app/data/farm_patches.csv)",
+  "source_sha256": "d3461d2a03642574e91788775daa7d9aa477a673d2760674d298e142362721d6",
+  "drawn_on": "2026-12-04"
  }
 }

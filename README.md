@@ -4,14 +4,15 @@
 
 Where should rooftop solar adoption be accelerated in Odisha? This app compares **technical rooftop potential**
 (1.67 crore machine-detected building footprints plus NASA solar data) with **actual PM Surya Ghar adoption**,
-district by district. It ranks the 30 districts by priority and suggests an action for each one.
+district by district. It ranks the 30 districts by priority and suggests an action for each one. Inside a district it lists
+candidate roofs, and a separate layer screens open land for ground-mounted solar farms (never added to rooftop potential).
 
 - **Users:** OREDA, the four DISCOMs and the state energy department, deciding where to put subsidies,
   awareness camps, installer capacity and pipeline clearing.
 - **Built on real, sourced data only.** Every input has a row in [DATA.md](DATA.md) with its source and licence.
-  The adoption evidence (Lok Sabha annexure, tracker snapshot) and the OpenStreetMap snapshot carry SHA-256 hashes. The footprint
-  files are checked by byte size against the source listing. The boundaries and NASA POWER files are not hashed yet, and the
-  NASA POWER and Lok Sabha rows have no recorded access date yet (DATA.md, open item 7).
+  The adoption evidence (Lok Sabha annexure, tracker snapshot), the OpenStreetMap snapshots and the land-cover and elevation tiles
+  carry SHA-256 hashes. The footprint, boundary and NASA POWER files are listed with SHA-256, size and file timestamp in
+  [`docs/input_sha256.txt`](docs/input_sha256.txt). Where no fetch log exists, the access date is a file timestamp, and DATA.md says so.
   The physical assumptions, filters and weights are visible sliders, not hidden constants.
 
 > The original planning notes and the problem brief are in [`docs/`](docs/).
@@ -25,6 +26,7 @@ district by district. It ranks the 30 districts by priority and suggests an acti
 | Priority list | Ranked districts, full table, CSV download, comparison against a naive baseline |
 | District profile | One district's numbers and rule-based suggested actions |
 | Rooftop sites | Inside one district: a ~1 km grid of candidate roofs (home-size vs larger), the largest single roofs with coordinates and map links, solar already mapped in OpenStreetMap, CSV downloads |
+| Solar farm screening | Candidate open-land patches for ground-mounted plants (ESA WorldCover, Copernicus DEM, OSM grid), filtered by area, slope, substation distance, protected areas and distance from existing plants; indicative MW and GWh; ranked table and CSV download. A screening layer, not site approval |
 | Methods & data | Formulas, rooftop site finder method, hand-check validation results, limitations, tracker vs official consistency check, sources and licences |
 
 ## Key results with default assumptions (as of 3 Dec 2026)
@@ -93,6 +95,9 @@ pytest -q
 | Solar mapped in OpenStreetMap (dated Overpass snapshot + `.sha256`) | `src/fetch_osm_solar.py` (`--refresh` for a new snapshot) | `data/raw/osm/`, `data/processed/osm_solar_odisha.csv` |
 | Adoption (official PDFs hash-verified, tracker snapshot parsed) | `src/fetch_adoption.py`, `src/clean_adoption.py` | `data/processed/adoption_districts.csv` |
 | App bundle | `src/build_app_data.py` | `app/data/*` |
+| Solar farm sources: land cover, elevation, OSM grid, water and protected areas (hashed) | `src/fetch_worldcover.py`, `src/fetch_dem.py`, `src/fetch_osm_power.py`; evidence documents `src/farm_sources.py --fetch` | `data/raw/worldcover/`, `data/raw/dem/`, `data/raw/osm_power/` |
+| Solar farm patches (100 m equal-area grid, 8-connected patches) | `src/process_farm_sites.py`, `src/build_farm_data.py` | `app/data/farm_patches.csv`, `app/data/farm_meta.json` |
+| SHA-256 of large raw inputs | `src/hash_inputs.py` | `docs/input_sha256.txt` |
 | Validation sample and summary (hand labels in between) | `src/sample_validation.py`, `src/validation_report.py` | `docs/validation/*.csv`, `app/data/validation_summary.json` |
 
 ## Method (short)
@@ -122,10 +127,26 @@ pytest -q
    while about 3.08 lakh PM Surya Ghar systems are installed (third-party tracker), and 211 of those features are one cluster in Rayagada.
    The flag marks the few sites volunteers have mapped; it says nothing about every other roof.
 
+### Solar farm screening (Solar farm screening tab)
+
+A separate layer that looks for open land where a ground-mounted plant could
+stand. Odisha is cut into 1-ha cells (100 m, Albers equal-area projection). Each 10 m ESA WorldCover 2021 pixel is
+counted in the cell that contains its centre. A cell is *open* when shrubland, grassland and bare ground make up at least
+50 % of it and tree cover, built-up, water, wetland and mangrove less than 50 %; the agrivoltaic basis also counts
+cropland. Cells inside an OpenStreetMap river, reservoir or lake are dropped, because WorldCover shows dry river beds and
+reservoir margins as bare ground or grass, and cells steeper than 20 % are dropped too. Open cells are joined into patches
+(8-connected; patches over 2,500 ha are cut along a 5 km grid). For each patch: eligible area (open pixels only), land-cover
+shares, mean and 90th-percentile slope from the Copernicus DEM GLO-90, and the distance from its nearest cell to an OSM
+substation, an OSM power line and an existing solar plant, plus a flag if it touches an OSM protected area. Patches of at
+least 20 ha are kept (3 MB file budget). The sidebar then filters by area, slope (default 5 %: NREL 2024 "Limited" regime;
+NISE 2025 uses ≤ 10° for India), substation distance (default 5 km: PM-KUSUM 2024 "preferably within five km"),
+protected areas and distance from existing plants. Indicative capacity = area ÷ 1.62 ha per MW (MNRE, PIB 20 Jul 2023:
+four acres per MW); generation uses the same formula as rooftops. Farm MW is never added to rooftop potential.
+
 ### Validation (hand-checks)
 
 `src/sample_validation.py` draws a simple random sample with seed 2026: 50 roofs from the large-roof list (default settings), and
-30 patches with `land_basis == "open"` from device B's interim farm screening build. Each site is checked by looking at top-down imagery:
+30 patches with `land_basis == "open"` from the shipped farm screening layer (`app/data/farm_patches.csv`). Each site is checked by looking at top-down imagery:
 real building, roof type and visible panels for roofs; open land, current use and visible access for patches. The imagery source and date
 go into every row, and no imagery is copied. Rows are labelled in draw order, so an unfinished file is still a random subset.
 `src/validation_report.py` writes `app/data/validation_summary.json` with n, the number correct, precision and its Wilson 95% interval
@@ -156,8 +177,20 @@ Labelling rules: [`docs/validation/LABELLING_GUIDE.md`](docs/validation/LABELLIN
 - **OpenStreetMap solar is far from complete:** 326 mapped features against about 3.08 lakh installations. "No solar mapped in OSM" does
   not mean "no panels".
 - **Validation is small:** the 95% interval is up to about ±13 percentage points for 50 roofs and ±17 for 30 patches (widest when
-  precision is near 50%). It covers the large-roof list (not home-size roofs or the grid counts) and, once the farm layer ships, a sample
+  precision is near 50%). It covers the large-roof list (not home-size roofs or the grid counts) and a sample
   of `open` farm patches (not `open+crop`). It measures precision, not how many buildings or how much open land the data misses.
+- **Solar farm screening:** **Land cover is not land availability.** It cannot show ownership, current use (grazing commons, fallow), legally designated
+  forest without trees, or Fifth Schedule status. Patches are screening candidates, not sites. WorldCover's grassland class
+  "may also contain uncultivated cropland" and it counts mines and waste dumps as bare ground (PUM v2.0, Table 3), so large
+  patches in the Talcher and Ib Valley coalfields, near ports or on sand-mining leases need a lease-map check. WorldCover
+  accuracy is 76.7 ± 0.5 % globally and 82.1 ± 1.0 % for Asia; there is no Odisha figure. The DEM is a surface model, so tree
+  lines and villages raise the slope. OSM maps only 4 substations at 33 kV or less in Odisha, so distances to PM-KUSUM-type
+  (33/11 kV) substations are upper bounds, and substations or lines in neighbouring states are not included. OSM protected
+  areas and reserved forests are incomplete. Patches under 20 ha (48.8 % of the open land) are not in the app, including most
+  PM-KUSUM-size parcels. For the agrivoltaic basis most rows are 5 km grid squares cut from one continuous farmland area.
+  PM-KUSUM figures are benchmarks only: MNRE's OM of 25 Nov 2026 allows no completion beyond 31.03.2027, and PM KUSUM 2.0 is a
+  proposal. The `open+crop` basis is **agrivoltaic (stilt) only** (PM-KUSUM 2019 guidelines: agricultural land "in stilt
+  fashion"; the 2024 guidelines describe Component A plants as "Ground/ Stilt Mounted" on farmers' land).
 - No household-level, meter or DISCOM network data are used. Nothing is simulated.
 
 ## Design variations (static prototypes)
@@ -192,4 +225,13 @@ Boundaries: Census-2011 districts by the [DataMeet India community](https://gith
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); modified (Odisha subset, simplified, coordinates rounded in `src/build_app_data.py`).
 Solar data: NASA Langley Research Center POWER Project.
 Adoption: Parliament of India / MNRE (Lok Sabha USQ 1698); Solentra tracker (third-party).
-Map tiles: © OpenStreetMap contributors, © CARTO. Validation labels (the team's own work; labelling not started as of 4 Dec 2026): imagery is looked at, not copied.
+Map tiles: © OpenStreetMap contributors, © CARTO. Validation labels (the team's own work; both samples drawn, labelling not started as of 4 Dec 2026): imagery is looked at, not copied.
+
+Solar farm screening (`app/data/farm_patches.csv`, `farm_meta.json`: **ODbL v1.0** as a whole):
+Land cover: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover
+consortium (CC BY 4.0). Zanaga, D. et al., 2022. ESA WorldCover 10 m 2021 v200. doi:10.5281/zenodo.7254221.
+Slope: produced using Copernicus WorldDEM™-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided
+under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme
+by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM™-90.
+Substations, power lines, water, protected areas, solar plants: © OpenStreetMap contributors, ODbL 1.0
+(https://www.openstreetmap.org/copyright). Neither ESA nor the Copernicus programme endorses this tool.

@@ -266,7 +266,7 @@ def _validation(R: Registry) -> None:
     elif f:
         farms_txt = f"{f.get('n_drawn', N_PATCHES)} open-land patches drawn, labelling {state(f)}"
     else:
-        farms_txt = f"a sample of {N_PATCHES} open-land patches will be drawn from an interim build of the farm layer"
+        farms_txt = f"a sample of {N_PATCHES} open-land patches will be drawn from the farm layer"
     R.add("val_samples", f"{roofs_txt}; {farms_txt}", {"roofs_n": r.get("n"), "farms_n": f.get("n")}, SRC, "sample sizes and labelling status")
     if r.get("n"):
         shown = (f"{r['n_yes']} of {r['n']} sampled roofs are real buildings: precision {r['precision'] * 100:.0f}% "

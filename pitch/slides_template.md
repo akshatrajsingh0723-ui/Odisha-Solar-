@@ -75,12 +75,13 @@ Odisha Energy Innovathon 2027 · draft · numbers from app {{base_id}}, tracker 
 ## Solar farm screening (a separate layer)
 
 - {{farm_summary}}
-- Open land from land-cover data, with slope and distance to substations. Cropland counts **only as agrivoltaic (stilt)**: the PM-KUSUM guidelines (2019 text) allow agricultural land only for stilt-mounted plants.
+- Open land from ESA WorldCover land cover on a one-hectare grid, with slope (Copernicus DEM) and distance to OpenStreetMap substations. Cropland counts **only as agrivoltaic (stilt)**: the PM-KUSUM guidelines (2019 text) allow agricultural land only in stilt fashion.
+- PM-KUSUM plant size and substation distance are used as **benchmarks only**: MNRE has set a closing date for completions under the scheme, and its successor is still a proposal. Patches are **not** PM-KUSUM sites.
 - Farm MW is **never added** to rooftop potential.
 - Land cover cannot show ownership, grazing commons, legal forest status or Fifth Schedule areas. These are **candidates, not sites**.
 
-<!-- Before the final pitch: confirm device B's DATA.md row for the PM-KUSUM guideline (saved and hashed), and whether a later
-     revision changed the land rules. If not checked, say "per the guidelines' (2019 text); later revisions not checked". -->
+<!-- Sources for the PM-KUSUM statements: DATA.md, evidence documents (PM-KUSUM guidelines, comprehensive guidelines, MNRE office
+     memoranda), saved and hashed by src/farm_sources.py. -->
 
 ---
 

@@ -68,7 +68,7 @@ def test_sampled_roofs_are_on_the_default_large_roof_list(data):
 
 def test_farm_sample_layout_and_reproduction():
     if not FARM_CSV.exists():
-        pytest.skip("no farm sample yet (device B's interim farm_patches.csv not received)")
+        pytest.skip("no farm sample yet (run src/sample_validation.py farms)")
     df = read_sample(FARM_CSV)
     assert list(df.columns) == FARM_COLUMNS
     assert len(df) == N_PATCHES and df["patch_id"].is_unique
@@ -234,18 +234,17 @@ def test_pitch_says_not_started(tmp_path, monkeypatch):
     pn._validation(R)
     for k in ("val_samples", "val_roofs"):
         assert "not started" in R.items[k]["shown"] and "in progress" not in R.items[k]["shown"]
-    assert "interim build of the farm layer" in R.items["val_samples"]["shown"]
+    assert "drawn from the farm layer" in R.items["val_samples"]["shown"]
 
 
 def test_farm_sample_is_in_the_shipped_farm_layer():
-    """The farm sample comes from an interim build; on the integrated app every sampled patch must still be in the layer."""
+    """Every sampled patch must still be in the shipped layer (a rebuild can renumber or drop patches)."""
     layer = ROOT / "app" / "data" / "farm_patches.csv"
     if not (FARM_CSV.exists() and layer.exists()):
         pytest.skip("needs both docs/validation/farm_sample.csv and app/data/farm_patches.csv (integrated app)")
     missing = sv.patches_in_layer(read_sample(FARM_CSV), pd.read_csv(layer))
     assert not missing, (f"sampled patches {missing} are not in app/data/farm_patches.csv: the farm layer changed since the "
-                         "interim build the sample was drawn from. Device C must re-draw and re-label, or report the "
-                         "farm result as interim-build only.")
+                         "sample was drawn. Re-draw (src/sample_validation.py farms) and re-label.")
 
 
 def test_patches_in_layer_matching():

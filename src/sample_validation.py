@@ -1,7 +1,7 @@
 """Draw the hand-check validation samples (seed 2026) and write the label templates in docs/validation/.
 
   python src/sample_validation.py roofs    # 50 roofs from the large-roof list -> docs/validation/roof_sample.csv
-  python src/sample_validation.py farms    # 30 "open" patches from device B's interim farm_patches.csv
+  python src/sample_validation.py farms    # 30 "open" patches from app/data/farm_patches.csv (copy)
                                            #   (saved as data/processed/farm_patches_for_sampling.csv; it never travels)
                                            #   -> docs/validation/farm_sample.csv
   python src/sample_validation.py check    # re-draw both and confirm the CSVs on disk are exactly that draw
@@ -53,7 +53,7 @@ def roof_population(data: dict | None = None) -> pd.DataFrame:
 
 
 def patch_population(path=FARM_SOURCE) -> pd.DataFrame:
-    """Device B's interim patches with land_basis == "open", ordered by patch_id."""
+    """Farm patches with land_basis == "open", ordered by patch_id."""
     p = pd.read_csv(path)
     missing = [c for c in FARM_SOURCE_NEEDS if c not in p.columns]
     if missing:
@@ -167,14 +167,14 @@ def cmd_roofs(_args) -> None:
 
 def cmd_farms(_args) -> None:
     if not FARM_SOURCE.exists():
-        sys.exit(f"{FARM_SOURCE.relative_to(ROOT)} not found. Save device B's interim farm_patches.csv there first.")
+        sys.exit(f"{FARM_SOURCE.relative_to(ROOT)} not found. Copy app/data/farm_patches.csv there first.")
     pop = patch_population()
     if write_template(farm_template(), FARM_CSV, FARM_ID_COLUMNS, FARM_FILLED):
         _update_meta("farms", {
             "n": N_PATCHES, "population_size": int(len(pop)),
-            "population": "device B's interim farm_patches.csv rows with land_basis == 'open'",
+            "population": "app/data/farm_patches.csv rows with land_basis == 'open' (shipped build, 2026-12-04)",
             "order_before_draw": ["patch_id"],
-            "source": "data/processed/farm_patches_for_sampling.csv (device B interim build; not in any hand-off)",
+            "source": "data/processed/farm_patches_for_sampling.csv (byte copy of app/data/farm_patches.csv)",
             "source_sha256": file_sha256(FARM_SOURCE),
             "drawn_on": date.today().isoformat(),
         })

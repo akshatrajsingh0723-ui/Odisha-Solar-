@@ -19,6 +19,11 @@ import model
 DATA_DIR = Path(__file__).parent / "data"
 VALIDATION_SUMMARY = DATA_DIR / "validation_summary.json"
 FARM_META = DATA_DIR / "farm_meta.json"
+
+# Solar farm method, limitations and notices: device B's text (docs/handoff/B_data_rows.md sections 3 and 4).
+FARM_METHOD = '**Solar farm screening (ground-mounted).** A separate layer that looks for open land where a ground-mounted plant could stand. Odisha is cut into 1-ha cells (100 m, Albers equal-area projection). Each 10 m ESA WorldCover 2021 pixel is counted in the cell that contains its centre. A cell is *open* when shrubland, grassland and bare ground make up at least 50 % of it and tree cover, built-up, water, wetland and mangrove less than 50 %; the agrivoltaic basis also counts cropland. Cells inside an OpenStreetMap river, reservoir or lake are dropped, because WorldCover shows dry river beds and reservoir margins as bare ground or grass, and cells steeper than 20 % are dropped too. Open cells are joined into patches (8-connected; patches over 2,500 ha are cut along a 5 km grid). For each patch: eligible area (open pixels only), land-cover shares, mean and 90th-percentile slope from the Copernicus DEM GLO-90, and the distance from its nearest cell to an OSM substation, an OSM power line and an existing solar plant, plus a flag if it touches an OSM protected area. Patches of at least 20 ha are kept (3 MB file budget). The sidebar then filters by area, slope (default 5 %: NREL 2024 "Limited" regime; NISE 2025 uses ≤ 10° for India), substation distance (default 5 km: PM-KUSUM 2024 "preferably within five km"), protected areas and distance from existing plants. Indicative capacity = area ÷ 1.62 ha per MW (MNRE, PIB 20 Jul 2023: four acres per MW); generation uses the same formula as rooftops. Farm MW is never added to rooftop potential.'
+FARM_LIMITS = '**Land cover is not land availability.** It cannot show ownership, current use (grazing commons, fallow), legally designated forest without trees, or Fifth Schedule status. Patches are screening candidates, not sites. WorldCover\'s grassland class "may also contain uncultivated cropland" and it counts mines and waste dumps as bare ground (PUM v2.0, Table 3), so large patches in the Talcher and Ib Valley coalfields, near ports or on sand-mining leases need a lease-map check. WorldCover accuracy is 76.7 ± 0.5 % globally and 82.1 ± 1.0 % for Asia; there is no Odisha figure. The DEM is a surface model, so tree lines and villages raise the slope. OSM maps only 4 substations at 33 kV or less in Odisha, so distances to PM-KUSUM-type (33/11 kV) substations are upper bounds, and substations or lines in neighbouring states are not included. OSM protected areas and reserved forests are incomplete. Patches under 20 ha (48.8 % of the open land) are not in the app, including most PM-KUSUM-size parcels. For the agrivoltaic basis most rows are 5 km grid squares cut from one continuous farmland area. PM-KUSUM figures are benchmarks only: MNRE\'s OM of 25 Nov 2026 allows no completion beyond 31.03.2027, and PM KUSUM 2.0 is a proposal. The `open+crop` basis is **agrivoltaic (stilt) only** (PM-KUSUM 2019 guidelines: agricultural land "in stilt fashion"; the 2024 guidelines describe Component A plants as "Ground/ Stilt Mounted" on farmers\' land).'
+FARM_NOTICES = 'Land cover: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium (CC BY 4.0). Zanaga, D. et al., 2022. ESA WorldCover 10 m 2021 v200. doi:10.5281/zenodo.7254221. Slope: produced using Copernicus WorldDEM™-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM™-90. Substations, power lines, water, protected areas, solar plants: © OpenStreetMap contributors, ODbL 1.0 (https://www.openstreetmap.org/copyright). Neither ESA nor the Copernicus programme endorses this tool.'
 KM_PER_DEG = model.M_PER_DEG_LAT / 1000
 DATAMEET_URL = "https://github.com/datameet/maps"
 CC_BY_URL = "https://creativecommons.org/licenses/by/4.0/"
@@ -177,7 +182,7 @@ def _validation(farm_shown: bool) -> dict:
             farms_labelled = bool(f.get("n"))
             tense = "was" if farms_labelled else "will be"
             out.append("**Solar farm patches** ('open' land basis). " + _layer_result(f, "patches", "open land")
-                       + f" The sample was drawn from an interim build of the solar farm layer; land use {tense} judged "
+                       + f" The sample was drawn from the shipped solar farm layer; land use {tense} judged "
                          "from imagery only.")
     except (KeyError, TypeError, IndexError, AttributeError, ValueError):
         st.warning("app/data/validation_summary.json has an unexpected layout; re-run src/validation_report.py.")
@@ -198,17 +203,8 @@ def _validation(farm_shown: bool) -> dict:
 
 def _farm_method(farm_params: dict) -> None:
     fm = _read_json(FARM_META)
-    st.markdown("""
-### Solar farm screening (Solar farm screening tab)
-Ground-mounted plants are a **separate metric**: farm MW is never added to rooftop potential.
-1. **Open land** comes from ESA WorldCover land-cover classes: shrubland, grassland and bare/sparse vegetation make up the
-   `open` basis. The `open+crop` basis adds cropland. The PM-KUSUM guidelines (2019 text; later revisions not yet checked)
-   allow agricultural land only for plants built in stilt fashion, so that basis is **agrivoltaic (stilt) only**.
-2. Connected open cells form **patches**. Each patch carries its area, slope from a digital elevation model (in percent),
-   the distance to the nearest OpenStreetMap substation and power line, whether it overlaps an OpenStreetMap protected area,
-   and the distance to the nearest existing solar plant.
-3. The pipeline uses loose thresholds; the **sidebar** does the real filtering. Capacity (MW) = patch area ÷ hectares per MW.
-""")
+    st.markdown("### Solar farm screening (Solar farm screening tab)")
+    st.markdown(FARM_METHOD)
     if fm:
         thr = fm.get("pipeline_thresholds")
         n = fm.get("n_patches")
@@ -218,8 +214,8 @@ Ground-mounted plants are a **separate metric**: farm MW is never added to rooft
             st.markdown("Pipeline thresholds: " + "; ".join(f"{_cell(k)} = {_cell(v)}" for k, v in thr.items()) + ".")
     if isinstance(farm_params, dict) and farm_params:
         st.markdown("Current sidebar settings: " + "; ".join(f"{_cell(k)} = {_cell(v)}" for k, v in farm_params.items()) + ".")
-    st.warning("Land cover cannot show ownership, current use (grazing commons, fallow), legally designated forest "
-               "without trees, or Fifth Schedule status. Patches are screening candidates, not sites.", icon="⚠️")
+    st.warning(FARM_LIMITS, icon="⚠️")
+    st.caption(FARM_NOTICES)
 
 
 def _sources(data: dict, farm_shown: bool, roofs_labelled: bool) -> None:

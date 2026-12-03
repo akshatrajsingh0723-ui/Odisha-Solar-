@@ -207,7 +207,7 @@ def build_summary(checked_on: str | None = None, previous: dict | None = None) -
         f = summarise_layer(farms, FARM_LABELS, FARM_TARGET)
         sha = file_sha256(FARM_CSV)
         out["farms"] = {
-            "layer": "Solar farm screening patches, land_basis 'open' (interim build of the farm layer)",
+            "layer": "Solar farm screening patches, land_basis 'open'",
             "question": "Is the patch truly open land?",
             **f,
             "checked_on": layer_date("farms", f["n"], sha),

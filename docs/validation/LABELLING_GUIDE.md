@@ -9,7 +9,7 @@ so label carefully and honestly. Many "no" answers are a useful finding, not a f
 
 Files:
 - `roof_sample.csv`: 50 roofs (R01-R50).
-- `farm_sample.csv`: 30 patches (F01-F30), written once device B's interim build arrives.
+- `farm_sample.csv`: 30 patches (F01-F30), drawn from the shipped farm layer.
 
 Do not change the first five columns (`sample_id` to `area_in_meters`), or the first six in the farm file. They identify the draw,
 and `tests/test_validation.py` checks them against the seed.

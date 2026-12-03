@@ -3,6 +3,7 @@
     python src/fetch_data.py                    # full rebuild (downloads ~4.6 GB of building footprints once)
     python src/fetch_data.py --refresh-tracker  # also take a fresh snapshot of the district adoption tracker
     python src/fetch_data.py --refresh-osm      # also take a fresh OpenStreetMap solar snapshot
+    python src/fetch_data.py --skip-farms       # rooftop layer only (the farm layer downloads ~700 MB of land cover and DEM)
 
 Run from the repository root with requirements-pipeline.txt installed. Each step is idempotent:
 downloaded files are reused when present and size/hash checks pass.
@@ -22,6 +23,14 @@ STEPS = [
     ["src/clean_adoption.py"],
     ["src/build_app_data.py"],
 ]
+if "--skip-farms" not in sys.argv:  # solar farm screening; needs app/data/osm_solar.csv from build_app_data.py
+    STEPS += [
+        ["src/fetch_worldcover.py"],   # ESA WorldCover 2021 v200, 7 tiles (562 MB), SHA-256 recorded
+        ["src/fetch_dem.py"],          # Copernicus DEM GLO-90, 30 tiles (137 MB)
+        ["src/fetch_osm_power.py"],    # OSM substations, lines, protected areas, water (dated snapshots)
+        ["src/process_farm_sites.py"], # 100 m equal-area grid -> open-land patches
+        ["src/build_farm_data.py"],    # app/data/farm_patches.csv, farm_meta.json
+    ]
 for step in STEPS:
     print(f"\n=== {' '.join(step)}", flush=True)
     subprocess.run([sys.executable, *step], check=True)
