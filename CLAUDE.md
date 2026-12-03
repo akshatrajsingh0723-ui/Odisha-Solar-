@@ -18,8 +18,9 @@ Odisha Rooftop Solar Opportunity Explorer, Odisha Energy Innovathon 2027. Deadli
 - `tests/` run with `pytest -q`. This includes a headless app run. Keep it passing before every commit.
 
 ## Team split (until 13 Dec 2026)
-Three devices work in parallel with fixed file ownership; read `docs/TEAM_PLAN.md` before editing anything.
-Device A (this repo's owner machine) integrates and is the only one that pushes `main` (Render auto-deploys `main`).
+Three devices work in parallel with fixed file ownership (`tools/team_ownership.json`); read `docs/TEAM_PLAN.md` before editing anything.
+Devices B and C get a base zip and send hand-off zips back (`tools/team_handoff.py`); they never use GitHub.
+Device A (this repo's owner machine) applies hand-offs and is the only one that pushes to GitHub (Render auto-deploys `main`).
 Solar-farm assumptions live in `app/farms.py::FarmParams` (device B), each with a sidebar control in `app/tab_farms.py`.
 
 ## Working notes

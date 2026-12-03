@@ -1,0 +1,32 @@
+{
+ "_comment": "Who may create, edit or delete which files (see docs/TEAM_PLAN.md). Device A owns every path not matched below. Patterns use fnmatch, where * also matches /.",
+ "B": [
+  "app/farms.py",
+  "app/tab_farms.py",
+  "src/fetch_worldcover.py",
+  "src/fetch_dem.py",
+  "src/fetch_osm_power.py",
+  "src/process_farm_sites.py",
+  "src/build_farm_data.py",
+  "src/farm_*.py",
+  "app/data/farm_patches.csv",
+  "app/data/farm_meta.json",
+  "tests/test_farms.py",
+  "requirements-pipeline.txt",
+  "docs/handoff/B_*"
+ ],
+ "C": [
+  "DATA.md",
+  "README.md",
+  "app/data/DATA-LICENCES.md",
+  "app/tab_methods.py",
+  "src/sample_validation.py",
+  "src/validation_report.py",
+  "src/validation_*.py",
+  "app/data/validation_summary.json",
+  "docs/validation/*",
+  "tests/test_validation.py",
+  "pitch/*",
+  "docs/handoff/C_*"
+ ]
+}
