@@ -11,7 +11,6 @@ from streamlit.testing.v1 import AppTest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "app"))
 import farms  # noqa: E402
-import model  # noqa: E402
 
 APP = str(ROOT / "app" / "streamlit_app.py")
 

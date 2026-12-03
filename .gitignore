@@ -7,6 +7,7 @@ data/raw/*
 !data/raw/osm/
 data/raw/osm/*
 !data/raw/osm/osm_solar_odisha_*
+!data/raw/osm/osm_places_odisha_*.sha256
 data/raw/adoption/*.txt
 data/raw/adoption/solentra_odisha_????-??-??.html
 data/raw/adoption/pmsg_home.html

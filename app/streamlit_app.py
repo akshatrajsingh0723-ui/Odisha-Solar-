@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import model  # noqa: E402
 import tab_methods  # noqa: E402  (device C)
 import tab_rooftop  # noqa: E402  (device A)
+import tab_site  # noqa: E402  (site analysis: tap / place / coordinates)
 from ui import GAP_SCALE, REF_LINE, RING, SEQ, SERIES, TIER, TIER_ORDER, background_css, fmt, get_data, run  # noqa: E402
 
 # Solar farm screening (device B) plugs in by adding app/tab_farms.py with sidebar() and render(); no edit here needed.
@@ -89,8 +90,9 @@ st.markdown(
     "(from 1.67 crore satellite-detected building footprints and NASA solar data) with **actual adoption** "
     "under PM Surya Ghar, district by district, and ranks where action would matter most."
 )
-TAB_NAMES = ["Overview", "Map", "Priority list", "District profile", "Rooftop sites"] +     (["Solar farm screening"] if HAS_FARMS else []) + ["Methods & data"]
-tab_over, tab_map, tab_rank, tab_profile, tab_roof, *tab_farm, tab_meth = st.tabs(TAB_NAMES)
+TAB_NAMES = (["Overview", "Site analysis", "Map", "Priority list", "District profile", "Rooftop sites"]
+             + (["Solar farm screening"] if HAS_FARMS else []) + ["Methods & data"])
+tab_over, tab_site_, tab_map, tab_rank, tab_profile, tab_roof, *tab_farm, tab_meth = st.tabs(TAB_NAMES)
 
 # ---------------- Overview ----------------
 with tab_over:
@@ -248,6 +250,10 @@ with tab_profile:
     st.caption("Rule-based suggestions (heuristics; thresholds listed under Methods). Validate with DISCOM and OREDA staff.")
     for rec in r["recommendations"]:
         st.markdown(f"- {rec}")
+
+# ---------------- Site analysis (app/tab_site.py) ----------------
+with tab_site_:
+    tab_site.render(data, df, params, farm_params)
 
 # ---------------- Rooftop sites (app/tab_rooftop.py) ----------------
 with tab_roof:

@@ -22,6 +22,8 @@ STEPS = [
     ["src/fetch_adoption.py"] + (["--refresh-tracker"] if "--refresh-tracker" in sys.argv else []),
     ["src/clean_adoption.py"],
     ["src/build_app_data.py"],
+    ["src/fetch_osm_places.py"] + (["--refresh"] if "--refresh-osm" in sys.argv else []),  # place names (ODbL)
+    ["src/build_site_picker_data.py"],  # app/components/site_picker/places.json, odisha.geojson
 ]
 if "--skip-farms" not in sys.argv:  # solar farm screening; needs app/data/osm_solar.csv from build_app_data.py
     STEPS += [

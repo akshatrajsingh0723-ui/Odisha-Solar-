@@ -19,15 +19,19 @@ def background_css() -> str:
     uri = base64.b64encode(img.read_bytes()).decode()
     return f"""
 <style>
-.stApp::before {{
-    content: ""; position: fixed; top: 0; left: 0; right: 0; height: 560px; z-index: 0; pointer-events: none;
+/* The banner sits inside the scrolling main area, so it scrolls away with the page instead of staying behind the text. */
+[data-testid="stMain"]::before {{
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 560px; z-index: 0; pointer-events: none;
     background:
         linear-gradient(to bottom, rgba(255,255,255,0.38) 0%, rgba(255,255,255,0.64) 45%, rgba(255,255,255,1) 100%),
         url("data:image/jpeg;base64,{uri}") center 40% / cover no-repeat;
 }}
 [data-testid="stAppViewContainer"], [data-testid="stMain"], [data-testid="stHeader"] {{ background: transparent !important; }}
 [data-testid="stAppViewContainer"] > *, [data-testid="stHeader"] {{ position: relative; z-index: 1; }}
+[data-testid="stMain"] {{ position: relative; }}
+[data-testid="stMainBlockContainer"] {{ position: relative; z-index: 1; }}
 [data-testid="stSidebar"] {{ background: rgba(242,246,236,0.94) !important; }}
+[data-testid="stHeader"] {{ background: rgba(255,255,255,0.92) !important; box-shadow: 0 1px 0 rgba(29,43,31,0.06); }}
 </style>"""
 
 

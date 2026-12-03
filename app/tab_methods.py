@@ -269,6 +269,15 @@ def render(data: dict, df: pd.DataFrame, summary: dict, recon: dict, params: dic
     if farm_shown:
         _farm_method(farm_params)
 
+    st.markdown("""
+### Site analysis (Site analysis tab)
+Pick a point (tap the map, search one of the OpenStreetMap place names in Odisha, or type coordinates) and a radius of 1 to 25 km.
+The analysis re-cuts the layers above for that circle, with the same sidebar settings: grid cells whose **centre** lies inside
+(so the area is approximate), the listed large roofs, solar features mapped in OpenStreetMap, solar farm patches whose centre lies
+inside (a separate figure, never added to rooftop MW) and the nearest substation mapped in OpenStreetMap. Points outside Odisha are
+refused. Place search runs in the browser on a saved list (© OpenStreetMap contributors, ODbL), so no geocoding service is called.
+""")
+
     if shown["roofs_labelled"]:
         scope = ("covers the large-roof list and a sample of 'open' solar farm patches (not home-size roofs, the grid counts "
                  "or 'open+crop' patches)") if shown["farms"] else "covers the large-roof list only (not home-size roofs or the grid counts)"

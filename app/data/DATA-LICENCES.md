@@ -9,6 +9,9 @@
 | `rooftop_grid.parquet`, `big_roofs.csv` | Same footprints as `building_bins.csv`, on a 0.01° grid and as a largest-roofs list | **ODbL v1.0** derived database: keep this licence and attribution when redistributing, including CSV downloads from the app. |
 | `osm_solar.csv` | © OpenStreetMap contributors (Overpass API snapshot, see `meta.json` → `osm_solar`) | **ODbL v1.0** (https://www.openstreetmap.org/copyright) |
 | `farm_patches.csv`, `farm_meta.json` | Candidate solar farm patches: ESA WorldCover 10 m 2021 v200 land cover (adapted), Copernicus DEM GLO-90 slope (adapted), and OpenStreetMap substations, power lines, water, protected areas and solar plants (see `farm_meta.json` → `sources`) | **ODbL v1.0** (https://opendatacommons.org/licenses/odbl/1-0/), containing adapted ESA WorldCover data (CC BY 4.0) and Copernicus DEM data (licence notice and disclaimer below). The tab's CSV download carries these notices in `#` lines. |
+| `../components/site_picker/places.json` | Place names from OpenStreetMap (Overpass snapshot 2026-12-04), with their district | **ODbL v1.0** © OpenStreetMap contributors |
+| `../components/site_picker/odisha.geojson` | Union of `districts.geojson` (DataMeet, modified) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `../components/site_picker/vendor/leaflet.*` | Leaflet 1.9.4 map library | BSD-2-Clause (`vendor/LEAFLET-LICENSE.txt`) |
 | `meta.json` | Lok Sabha Unstarred Question 1698 (MNRE), plus provenance of the above | Public record |
 | `validation_summary.json` | Counts from the team's own hand-check labels (`docs/validation/*.csv`), made by looking at imagery. It holds counts and dates only: no coordinates and no imagery. (The sample CSVs in `docs/validation/` copy coordinates and areas from `big_roofs.csv`, so those columns stay ODbL.) | Team's own work |
 

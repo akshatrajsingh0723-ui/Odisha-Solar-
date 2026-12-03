@@ -6,6 +6,7 @@ Where should rooftop solar adoption be accelerated in Odisha? This app compares 
 (1.67 crore machine-detected building footprints plus NASA solar data) with **actual PM Surya Ghar adoption**,
 district by district. It ranks the 30 districts by priority and suggests an action for each one. Inside a district it lists
 candidate roofs, and a separate layer screens open land for ground-mounted solar farms (never added to rooftop potential).
+The **Site analysis** tab answers the same question for any point: tap the map, search a place or type coordinates, and press Analyse.
 
 - **Users:** OREDA, the four DISCOMs and the state energy department, deciding where to put subsidies,
   awareness camps, installer capacity and pipeline clearing.
@@ -22,6 +23,7 @@ candidate roofs, and a separate layer screens open land for ground-mounted solar
 | Tab | Contents |
 |---|---|
 | Overview | Headline numbers, potential vs adoption scatter with a building-stock baseline, adoption trend with the official anchor point |
+| Site analysis | Pick any point in Odisha (tap the map, search one of 13,030 place names, or type coordinates), set a radius and press **Analyse this area**: candidate rooftops and their potential, the listed large roofs, open land for a ground-mounted plant (separate figure), the nearest mapped substation and the solar yield, with a map, tables and a CSV download |
 | Map | Choropleth of any metric: priority, untapped MW, penetration, conversion, gap vs expected |
 | Priority list | Ranked districts, full table, CSV download, comparison against a naive baseline |
 | District profile | One district's numbers and rule-based suggested actions |
@@ -69,12 +71,10 @@ The app needs only `app/data/` (about 5.3 MB, committed; 4.4 MB of it is the roo
 
 ## Deploy
 
-The app is a stateless Streamlit app with no secrets, so any of these works:
-
-- **Streamlit Community Cloud:** New app, pick this repo, main file `app/streamlit_app.py`.
-- **Render:** New > Blueprint, pick this repo. `render.yaml` builds the `Dockerfile` with a health check on `/_stcore/health`.
-- **Any container host** (Railway, Fly.io, Cloud Run, Hugging Face Spaces):
-  `docker build -t odisha-solar . && docker run -p 8501:8501 odisha-solar`. The container honours `$PORT`.
+Step-by-step Render instructions are in [DEPLOY.md](DEPLOY.md). In short: Render → **New → Blueprint** → connect this GitHub repo →
+**Apply**. `render.yaml` builds the `Dockerfile` (free plan, branch `main`, health check `/_stcore/health`). There are no secrets or
+environment variables to fill in. Any other container host also works:
+`docker build -t odisha-solar . && docker run -p 8501:8501 odisha-solar` (the container honours `$PORT`).
 
 ## Rebuild the data from original sources
 
@@ -98,6 +98,7 @@ pytest -q
 | Solar farm sources: land cover, elevation, OSM grid, water and protected areas (hashed) | `src/fetch_worldcover.py`, `src/fetch_dem.py`, `src/fetch_osm_power.py`; evidence documents `src/farm_sources.py --fetch` | `data/raw/worldcover/`, `data/raw/dem/`, `data/raw/osm_power/` |
 | Solar farm patches (100 m equal-area grid, 8-connected patches) | `src/process_farm_sites.py`, `src/build_farm_data.py` | `app/data/farm_patches.csv`, `app/data/farm_meta.json` |
 | SHA-256 of large raw inputs | `src/hash_inputs.py` | `docs/input_sha256.txt` |
+| Place names for the Site analysis search (dated Overpass snapshot + `.sha256`) | `src/fetch_osm_places.py`, `src/build_site_picker_data.py` | `app/components/site_picker/places.json`, `odisha.geojson` |
 | Validation sample and summary (hand labels in between) | `src/sample_validation.py`, `src/validation_report.py` | `docs/validation/*.csv`, `app/data/validation_summary.json` |
 
 ## Method (short)
@@ -126,6 +127,20 @@ pytest -q
    outline box. **"No solar mapped in OSM" does not mean "no panels".** OSM holds 326 solar features in Odisha (snapshot 3 Dec 2026),
    while about 3.08 lakh PM Surya Ghar systems are installed (third-party tracker), and 211 of those features are one cluster in Rayagada.
    The flag marks the few sites volunteers have mapped; it says nothing about every other roof.
+
+### Site analysis (Site analysis tab)
+
+The map picker (`app/components/site_picker/`, a small Streamlit component with Leaflet bundled) offers three ways to choose a point:
+tap the map, search a place name (OpenStreetMap places in Odisha, filtered in the browser, so no geocoding service is called), or type
+coordinates. Points outside Odisha are refused. **Analyse this area** sends the point and radius (1 to 25 km) to `app/site_analysis.py`,
+which uses the same data and sidebar settings as the other tabs:
+- **Rooftops:** grid cells (about 1.1 km) whose centre lies inside the circle: candidate roofs, home-size vs larger, potential MW and GWh
+  (the same formula as the Rooftop sites tab). Cells at the edge count only when their centre is inside, so the area is approximate.
+- **Large roofs:** the listed large roofs inside the circle. The list holds only the 300 largest per district.
+- **Open land (separate figure):** solar farm patches whose centre is inside the circle, before and after the farm filters in the sidebar,
+  with indicative MW. Never added to rooftop MW.
+- **Grid and resource:** the nearest substation mapped in OpenStreetMap, and the district's yield (GHI × 365 × performance ratio).
+- **Mapped solar:** OpenStreetMap solar features inside the circle, with the same "no solar mapped is not no panels" warning.
 
 ### Solar farm screening (Solar farm screening tab)
 
@@ -191,6 +206,8 @@ Labelling rules: [`docs/validation/LABELLING_GUIDE.md`](docs/validation/LABELLIN
   PM-KUSUM figures are benchmarks only: MNRE's OM of 25 Nov 2026 allows no completion beyond 31.03.2027, and PM KUSUM 2.0 is a
   proposal. The `open+crop` basis is **agrivoltaic (stilt) only** (PM-KUSUM 2019 guidelines: agricultural land "in stilt
   fashion"; the 2024 guidelines describe Component A plants as "Ground/ Stilt Mounted" on farmers' land).
+- **Site analysis** only re-cuts the layers above for a circle, so it inherits all their limits. Its place search covers the 13,030 named
+  places mapped in OpenStreetMap in Odisha; a village that OSM does not name cannot be found by name (use the map or coordinates).
 - No household-level, meter or DISCOM network data are used. Nothing is simulated.
 
 ## Design variations (static prototypes)
@@ -235,3 +252,5 @@ under COPERNICUS by the European Union and ESA; all rights reserved. The organis
 by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM™-90.
 Substations, power lines, water, protected areas, solar plants: © OpenStreetMap contributors, ODbL 1.0
 (https://www.openstreetmap.org/copyright). Neither ESA nor the Copernicus programme endorses this tool.
+
+Site analysis map: place names © OpenStreetMap contributors (ODbL v1.0); map tiles © OpenStreetMap contributors (tile.openstreetmap.org, OSMF tile usage policy); Leaflet 1.9.4 (BSD-2-Clause), bundled.

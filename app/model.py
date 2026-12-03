@@ -238,11 +238,13 @@ def cell_bounds(cell_id: pd.Series | np.ndarray, gm: dict) -> tuple[np.ndarray, 
     return gm["lon0"] + (cid % 1000) * gm["grid_deg"], gm["lat0"] + (cid // 1000) * gm["grid_deg"]
 
 
-def rooftop_cells(data: dict, p: Params, district: str | None = None) -> pd.DataFrame:
+def rooftop_cells(data: dict, p: Params, district: str | None = None, cell_ids=None) -> pd.DataFrame:
     """Candidate roofs per grid cell (about 1 km), with home-size vs larger split, potential kWp, generation and
-    the number of solar features mapped in OpenStreetMap in the cell."""
+    the number of solar features mapped in OpenStreetMap in the cell. cell_ids (optional) limits it to those cells."""
     gm = data["meta"]["rooftop_grid"]
     g = data["grid"] if district is None else data["grid"][data["grid"]["district"] == district]
+    if cell_ids is not None:
+        g = g[g["cell_id"].isin(np.asarray(list(cell_ids), dtype="int64"))]
     g = _grid_filter(g, p)
     keys = ["cell_id", "district"]
     out = g.groupby(keys).agg(candidates=("count", "sum"), roof_area_m2=("area_m2", "sum")).reset_index()
