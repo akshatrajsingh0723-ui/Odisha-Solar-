@@ -1,0 +1,5 @@
+# App runtime only (what the deployed app needs). Pipeline extras: requirements-pipeline.txt
+streamlit==1.68.0
+plotly==7.2.0
+pandas==3.1.2
+numpy==2.5.5

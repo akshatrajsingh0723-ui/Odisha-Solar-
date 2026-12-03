@@ -1,0 +1,19 @@
+# Large raw and intermediate data: rebuild with `python src/fetch_data.py` (see DATA.md)
+data/processed/
+data/raw/*
+# keep the small adoption evidence files (official PDFs, tracker snapshot) under version control
+!data/raw/adoption/
+data/raw/adoption/*.txt
+data/raw/adoption/pmsg_home.html
+data/raw/adoption/portal_try.html
+data/raw/adoption/_check.txt
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+*.log
+
+# originals kept locally (copied into docs/)
+/# Project Rooftop Solar Adoption Ac.txt
+/WhatsApp Image*

@@ -1,0 +1,10 @@
+# Data pipeline (rebuild app/data from original sources) + tests
+-r requirements.txt
+geopandas==1.2.1
+shapely==2.2.0
+pyproj==3.8.0
+pyarrow==26.0.1
+requests==2.34.2
+mercantile==1.2.1
+s2sphere==0.2.5
+pytest==9.2.0

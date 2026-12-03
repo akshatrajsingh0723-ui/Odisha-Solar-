@@ -1,0 +1,8 @@
+# Render Blueprint: New > Blueprint > pick this repo. Builds the Dockerfile; Render sets $PORT.
+services:
+  - type: web
+    name: odisha-rooftop-solar
+    runtime: docker
+    plan: free
+    healthCheckPath: /_stcore/health
+    autoDeploy: true

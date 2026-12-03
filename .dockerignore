@@ -1,0 +1,10 @@
+.venv
+data
+notebooks
+tests
+src
+**/__pycache__
+*.jpeg
+*.txt
+!requirements.txt
+.git
