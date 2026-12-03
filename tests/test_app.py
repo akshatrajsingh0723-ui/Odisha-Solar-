@@ -7,6 +7,7 @@ APP = str(Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py")
 HAS_FARMS = (Path(APP).parent / "tab_farms.py").exists()
 
 
+# Widgets are looked up by key, never by position, so new widgets from other devices cannot shift them.
 def test_app_renders_without_errors():
     at = AppTest.from_file(APP, default_timeout=60).run()
     assert not at.exception, at.exception
@@ -16,11 +17,11 @@ def test_app_renders_without_errors():
 
 def test_app_official_basis_and_map_metric():
     at = AppTest.from_file(APP, default_timeout=60).run()
-    at.sidebar.radio[0].set_value("official").run()
+    at.radio(key="basis").set_value("official").run()
     assert not at.exception, at.exception
-    at.selectbox[0].set_value("adoption_gap_pct").run()
+    at.selectbox(key="map_metric").set_value("adoption_gap_pct").run()
     assert not at.exception, at.exception
-    at.selectbox[1].set_value("Koraput").run()
+    at.selectbox(key="profile_district").set_value("Koraput").run()
     assert not at.exception, at.exception
 
 
@@ -30,6 +31,6 @@ def test_rooftop_tab_district_and_controls():
     assert not at.exception, at.exception
     at.selectbox(key="roof_metric").set_value("home_roofs").run()
     assert not at.exception, at.exception
-    at.sidebar.select_slider[2].set_value(100).run()   # home-size cutoff
-    at.sidebar.select_slider[3].set_value(2000).run()  # large-roof minimum
+    at.select_slider(key="home_max").set_value(100).run()
+    at.select_slider(key="big_min").set_value(2000).run()
     assert not at.exception, at.exception

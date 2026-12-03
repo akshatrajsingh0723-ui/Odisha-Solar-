@@ -5,7 +5,8 @@ data/raw/*
 !data/raw/adoption/
 # keep the small, dated OpenStreetMap solar snapshot (ODbL) as evidence
 !data/raw/osm/
-data/raw/osm/q_count.txt
+data/raw/osm/*
+!data/raw/osm/osm_solar_odisha_*
 data/raw/adoption/*.txt
 data/raw/adoption/solentra_odisha_????-??-??.html
 data/raw/adoption/pmsg_home.html

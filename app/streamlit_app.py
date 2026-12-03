@@ -39,7 +39,7 @@ with st.sidebar:
     st.caption("Every assumption is adjustable. Defaults are rules of thumb, not measurements.")
     basis = st.radio(
         "Adoption figures",
-        ["tracker", "official"],
+        ["tracker", "official"], key="basis",
         format_func=lambda x: {"tracker": "Latest district data (3 Dec 2026, third-party tracker)",
                                "official": "Scaled to official state total (27 Jul 2026, Lok Sabha)"}[x],
         help="District numbers exist only in a third-party tracker that reads the national portal. "
@@ -66,10 +66,10 @@ with st.sidebar:
     w4 = st.slider("Untapped potential (MW, scale)", 0.0, 1.0, 0.20, 0.05,
                    help="Absolute size of the opportunity. Raising this pushes large districts up.")
     st.subheader("Rooftop site finder")
-    home_max = st.select_slider("Home-size roof: below (m²)", [100, 200], value=200,
+    home_max = st.select_slider("Home-size roof: below (m²)", [100, 200], value=200, key="home_max",
                                 help="Candidate roofs smaller than this are counted as home-size (one household). "
                                      "Larger ones are shops, schools, offices, sheds or several houses detected as one.")
-    big_min = st.select_slider("Large-roof list: at least (m²)", [500, 1000, 2000, 5000], value=500,
+    big_min = st.select_slider("Large-roof list: at least (m²)", [500, 1000, 2000, 5000], value=500, key="big_min",
                                help="Roofs this big are listed one by one with coordinates. The list keeps the 300 largest per district.")
     osm_m = st.slider("Match OSM solar within (m)", 0, 50, 15, 5,
                       help="A roof counts as 'known solar' if an OpenStreetMap solar feature lies within this distance of its outline box.")
@@ -162,7 +162,7 @@ METRICS = {
     "installs": ("Installations", ":,.0f"),
 }
 with tab_map:
-    metric = st.selectbox("Colour districts by", list(METRICS), format_func=lambda k: METRICS[k][0])
+    metric = st.selectbox("Colour districts by", list(METRICS), format_func=lambda k: METRICS[k][0], key="map_metric")
     label, f = METRICS[metric]
     if metric == "adoption_gap_pct":
         lim = float(df[metric].abs().quantile(0.9))
@@ -229,7 +229,7 @@ with tab_rank:
 
 # ---------------- District profile ----------------
 with tab_profile:
-    name = st.selectbox("District", df.sort_values("district")["district"])
+    name = st.selectbox("District", df.sort_values("district")["district"], key="profile_district")
     r = df.set_index("district").loc[name]
     st.subheader(f"{name}: priority {r['priority_tier'].lower()} (rank {int(r['priority_rank'])} of 30)")
     c = st.columns(4)
