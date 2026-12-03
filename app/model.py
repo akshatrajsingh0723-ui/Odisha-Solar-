@@ -52,8 +52,8 @@ def load_data(data_dir: Path = DATA) -> dict:
         "solar": pd.read_csv(data_dir / "solar_resource.csv"),
         "areas": pd.read_csv(data_dir / "district_areas.csv"),
         "daily": pd.read_csv(data_dir / "tracker_daily.csv", parse_dates=["date"]),
-        "geojson": json.loads((data_dir / "districts.geojson").read_text()),
-        "meta": json.loads((data_dir / "meta.json").read_text()),
+        "geojson": json.loads((data_dir / "districts.geojson").read_text(encoding="utf-8")),
+        "meta": json.loads((data_dir / "meta.json").read_text(encoding="utf-8")),
         # Rooftop site finder (see src/process_rooftop_grid.py and src/fetch_osm_solar.py)
         "grid": pd.read_parquet(data_dir / "rooftop_grid.parquet").astype(
             {"count": "int64", "area_m2": "float64", "district": str, "area_cls": str, "conf_cls": str}),
@@ -260,7 +260,10 @@ def rooftop_cells(data: dict, p: Params, district: str | None = None) -> pd.Data
     osm = data["osm_solar"]
     ox = np.floor((osm["lon"] - gm["lon0"]) / gm["grid_deg"]).astype(int)
     oy = np.floor((osm["lat"] - gm["lat0"]) / gm["grid_deg"]).astype(int)
-    out["osm_solar_mapped"] = out["cell_id"].map(pd.Series(oy * 1000 + ox).value_counts()).fillna(0).astype(int)
+    # count per (cell, district): a cell cut by a district boundary has one row per district
+    osm_n = pd.DataFrame({"cell_id": oy * 1000 + ox, "district": osm["district"]}).value_counts().rename("osm_solar_mapped")
+    out = out.merge(osm_n, left_on=keys, right_index=True, how="left")
+    out["osm_solar_mapped"] = out["osm_solar_mapped"].fillna(0).astype(int)
     return out.sort_values("potential_kwp", ascending=False).reset_index(drop=True)
 
 

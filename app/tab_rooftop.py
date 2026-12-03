@@ -89,7 +89,7 @@ def render(data: dict, df: pd.DataFrame, params: dict) -> None:
         f"**'No solar mapped' does not mean 'no panels'.** OpenStreetMap volunteers have mapped only {osm_meta['features']} "
         f"solar features in all of Odisha, while {meta['tracker']['installs']:,} PM Surya Ghar systems are installed "
         "(third-party tracker). Most roofs that already have panels are therefore unmarked. Use this as a lead list, "
-        "and check a site on imagery or in person before any outreach.", icon="⚠️")
+        "and check a site on imagery or in person before any outreach (measured hit rates: Methods & data → Validation).", icon="⚠️")
 
     st.markdown("#### Densest clusters of home-size roofs")
     st.caption("Cells with the most home-size candidate roofs: places where one awareness camp or vendor visit reaches the most households.")

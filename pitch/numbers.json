@@ -1,0 +1,403 @@
+{
+ "numbers_date": {
+  "shown": "4 Dec 2026",
+  "value": "2026-12-04",
+  "source": "pitch/pitch_numbers.py",
+  "how": "date this file was generated"
+ },
+ "base_id": {
+  "shown": "base cd7d2a1",
+  "value": {
+   "changed_or_uncommitted_model_or_data_files": []
+  },
+  "source": "docs/team_base_manifest.json + hash check of app/model.py and app/data (git HEAD and uncommitted changes where this is a git checkout)",
+  "how": "the app build the numbers come from"
+ },
+ "adoption_basis": {
+  "shown": "tracker",
+  "value": "tracker",
+  "source": "app/model.py Params.adoption_basis",
+  "how": "adoption data basis"
+ },
+ "installs_lakh": {
+  "shown": "3.08 lakh",
+  "value": 308404.0,
+  "source": "app/model.py compute() with default Params (the app's default sidebar); app/data/adoption.csv (third-party tracker)",
+  "how": "sum of district installs; equals meta.json tracker.installs"
+ },
+ "tracker_as_on": {
+  "shown": "3 Dec 2026",
+  "value": "2026-12-03",
+  "source": "app/data/meta.json tracker.as_on",
+  "how": "tracker snapshot date"
+ },
+ "installed_mw": {
+  "shown": "671.7 MW",
+  "value": 671.6999999999999,
+  "source": "app/model.py compute() with default Params (the app's default sidebar)",
+  "how": "sum of district capacity_mw"
+ },
+ "pending_lakh": {
+  "shown": "1.68 lakh",
+  "value": 168281.0,
+  "source": "app/model.py compute() with default Params (the app's default sidebar)",
+  "how": "sum over districts of max(applications - installs, 0)"
+ },
+ "pending_range_7d": {
+  "shown": "1.65-2.14 lakh over the last 7 daily readings",
+  "value": [
+   164607,
+   214451
+  ],
+  "source": "app/data/tracker_daily.csv (third-party tracker)",
+  "how": "min and max of applications - installs over the last readings, state level"
+ },
+ "potential_gw": {
+  "shown": "31.3 GW",
+  "value": 31316.960205784002,
+  "source": "app/model.py compute() with default Params (the app's default sidebar)",
+  "how": "candidate roof area x usable share 0.40 / 10 m2 per kWp, summed (upper bound)"
+ },
+ "penetration_pct": {
+  "shown": "2.1%",
+  "value": 2.1448441853431937,
+  "source": "app/model.py compute() with default Params (the app's default sidebar)",
+  "how": "installed MW / potential MW"
+ },
+ "most_under_districts": {
+  "shown": "Koraput, Kandhamal, Nabarangapur, Malkangiri",
+  "value": [
+   "Koraput",
+   "Kandhamal",
+   "Nabarangapur",
+   "Malkangiri"
+  ],
+  "source": "app/model.py compute() with default Params (the app's default sidebar)",
+  "how": "the 4 districts with the most negative adoption_gap_pct"
+ },
+ "most_under_range": {
+  "shown": "52-71%",
+  "value": [
+   -71.2,
+   -70.8,
+   -65.6,
+   -52.0
+  ],
+  "source": "app/model.py compute() with default Params (the app's default sidebar)",
+  "how": "range of -adoption_gap_pct over those 4 districts"
+ },
+ "most_under_factor": {
+  "shown": "2.1-3.5\u00d7",
+  "value": [
+   3.47,
+   3.42,
+   2.9,
+   2.08
+  ],
+  "source": "app/model.py compute() with default Params (the app's default sidebar)",
+  "how": "expected_installs / installs for those 4 districts"
+ },
+ "lowest_conversion": {
+  "shown": "Anugul (31%) and Kandhamal (34%)",
+  "value": [
+   [
+    "Anugul",
+    30.9
+   ],
+   [
+    "Kandhamal",
+    34.2
+   ]
+  ],
+  "source": "app/model.py compute() with default Params (the app's default sidebar)",
+  "how": "2 lowest installs / applications"
+ },
+ "footprints_crore": {
+  "shown": "1.67 crore",
+  "value": 16705304,
+  "source": "app/data/meta.json buildings.buildings_in_odisha (= sum of building_bins.csv, tested)",
+  "how": "footprints inside the 30 districts"
+ },
+ "n_districts": {
+  "shown": "30",
+  "value": 30,
+  "source": "app/model.py compute() with default Params (the app's default sidebar)",
+  "how": "districts in the model"
+ },
+ "official_installs": {
+  "shown": "1,43,890",
+  "value": 143890,
+  "source": "app/data/meta.json official_state (Lok Sabha USQ 1698 annexure, hashed)",
+  "how": "official Odisha installations"
+ },
+ "official_as_on": {
+  "shown": "27 Jul 2026",
+  "value": "2026-07-27",
+  "source": "app/data/meta.json official_state.as_on",
+  "how": "official figure date"
+ },
+ "implied_rate": {
+  "shown": "1,378",
+  "value": 1377.735294117647,
+  "source": "app/model.py reconciliation()",
+  "how": "(tracker first reading - official count) / days between"
+ },
+ "tracker_rate": {
+  "shown": "1,239",
+  "value": 1238.6421052631579,
+  "source": "app/model.py reconciliation()",
+  "how": "tracker's own installs per day, first to last reading"
+ },
+ "rate_ratio": {
+  "shown": "1.11",
+  "value": 1.1122948979882594,
+  "source": "app/model.py reconciliation()",
+  "how": "implied / observed rate"
+ },
+ "osm_features": {
+  "shown": "326",
+  "value": 326,
+  "source": "app/data/meta.json osm_solar.features (snapshot hashed in DATA.md)",
+  "how": "OpenStreetMap solar features in Odisha"
+ },
+ "osm_as_on": {
+  "shown": "3 Dec 2026",
+  "value": "2026-12-03",
+  "source": "app/data/meta.json osm_solar.as_on",
+  "how": "OSM snapshot date"
+ },
+ "osm_top_district_generators": {
+  "shown": "211 of 263",
+  "value": [
+   211,
+   263
+  ],
+  "source": "app/data/osm_solar.csv",
+  "how": "generators in the district with the most (Rayagada)"
+ },
+ "osm_top_district": {
+  "shown": "Rayagada",
+  "value": "Rayagada",
+  "source": "app/data/osm_solar.csv",
+  "how": "district with the most mapped generators"
+ },
+ "top10": {
+  "shown": "Koraput, Nabarangapur, Kandhamal, Sundargarh, Anugul, Kendujhar, Malkangiri, Mayurbhanj, Debagarh, Rayagada",
+  "value": [
+   "Koraput",
+   "Nabarangapur",
+   "Kandhamal",
+   "Sundargarh",
+   "Anugul",
+   "Kendujhar",
+   "Malkangiri",
+   "Mayurbhanj",
+   "Debagarh",
+   "Rayagada"
+  ],
+  "source": "app/model.py compute() with default Params (the app's default sidebar)",
+  "how": "priority_rank 1-10"
+ },
+ "top10_overlap": {
+  "shown": "4",
+  "value": 4,
+  "source": "app/model.py compute() with default Params (the app's default sidebar)",
+  "how": "districts in both our top 10 and the 10 with most candidate roofs"
+ },
+ "spearman_size": {
+  "shown": "0.12",
+  "value": 0.11680943447517574,
+  "source": "app/model.py compute() with default Params (the app's default sidebar)",
+  "how": "rank correlation of priority score with candidate roofs"
+ },
+ "fit_r2": {
+  "shown": "0.55",
+  "value": 0.5453177217724405,
+  "source": "app/model.py compute() with default Params (the app's default sidebar)",
+  "how": "R\u00b2 of the log-log installs vs candidate roofs fit"
+ },
+ "loo_error": {
+  "shown": "56%",
+  "value": 56.332092889200105,
+  "source": "app/model.py compute() with default Params (the app's default sidebar)",
+  "how": "leave-one-out median absolute error of that fit, expm1(|log residual|)"
+ },
+ "loo_factor": {
+  "shown": "1.56\u00d7",
+  "value": 1.5633209288920011,
+  "source": "app/model.py compute() with default Params (the app's default sidebar)",
+  "how": "the same error as a factor either way: 1 + loo_error"
+ },
+ "candidates_lakh": {
+  "shown": "81.17 lakh",
+  "value": 8116849,
+  "source": "app/model.py rooftop_cells() with default Params; app/data/rooftop_grid.parquet",
+  "how": "candidate roofs (equals the district model)"
+ },
+ "grid_cells": {
+  "shown": "98,579",
+  "value": 98579,
+  "source": "app/model.py rooftop_cells() with default Params; app/data/rooftop_grid.parquet",
+  "how": "distinct grid cells with a candidate roof"
+ },
+ "grid_deg": {
+  "shown": "0.01",
+  "value": 0.01,
+  "source": "app/data/meta.json rooftop_grid.grid_deg",
+  "how": "grid cell size in degrees"
+ },
+ "grid_km": {
+  "shown": "about 1.1 km",
+  "value": 0.01,
+  "source": "app/data/meta.json rooftop_grid.grid_deg",
+  "how": "cell size north-south"
+ },
+ "home_max": {
+  "shown": "200",
+  "value": 200,
+  "source": "app/model.py Params.home_max_m2",
+  "how": "home-size threshold (m\u00b2)"
+ },
+ "home_share": {
+  "shown": "94.7%",
+  "value": 0.9466692062400077,
+  "source": "app/model.py rooftop_cells() with default Params; app/data/rooftop_grid.parquet",
+  "how": "home-size roofs / candidate roofs"
+ },
+ "home_area_share": {
+  "shown": "80.5%",
+  "value": 0.805389210126526,
+  "source": "app/model.py rooftop_cells() with default Params; app/data/rooftop_grid.parquet",
+  "how": "home-size roof area / candidate roof area"
+ },
+ "big_min": {
+  "shown": "500",
+  "value": 500,
+  "source": "app/model.py Params.big_roof_min_m2",
+  "how": "large-roof threshold (m\u00b2)"
+ },
+ "big_top_n": {
+  "shown": "300",
+  "value": 300,
+  "source": "app/data/meta.json rooftop_grid.top_n (src/process_rooftop_grid.py)",
+  "how": "the pipeline keeps only this many largest roofs per district"
+ },
+ "districts_at_cap": {
+  "shown": "27 of 30",
+  "value": 27,
+  "source": "app/data/big_roofs.csv",
+  "how": "districts whose kept list reaches the cap"
+ },
+ "big_roofs_listed": {
+  "shown": "8,727",
+  "value": 8727,
+  "source": "app/model.py big_roofs() with default Params; app/data/big_roofs.csv",
+  "how": "roofs on the capped large-roof list that pass the default size and confidence filters, all districts"
+ },
+ "big_roofs_mwp": {
+  "shown": "823 MWp",
+  "value": 822836.468,
+  "source": "app/model.py big_roofs() with default Params; app/data/big_roofs.csv",
+  "how": "sum of system_kwp (roof area x usable share 0.40 / 10 m2 per kWp) over the listed roofs"
+ },
+ "big_roofs_all": {
+  "shown": "43,827",
+  "value": 43827,
+  "source": "app/data/building_bins.csv (same filter as model.candidate_buildings)",
+  "how": "all candidate roofs >= 500 m\u00b2 in Odisha"
+ },
+ "big_roofs_all_mwp": {
+  "shown": "1,885 MWp",
+  "value": 1884.839709164,
+  "source": "app/data/building_bins.csv",
+  "how": "roof area x usable share 0.40 / 10 m2 per kWp over all candidate roofs >= 500 m\u00b2 (upper bound)"
+ },
+ "big_roofs_flagged": {
+  "shown": "1",
+  "value": 1,
+  "source": "app/model.py big_roofs() with default Params; app/data/big_roofs.csv",
+  "how": "listed roofs with OSM solar within 15 m (known_solar_osm)"
+ },
+ "osm_match_m": {
+  "shown": "15 m",
+  "value": 15.0,
+  "source": "app/model.py Params.osm_match_m",
+  "how": "OSM match distance"
+ },
+ "seed": {
+  "shown": "2026",
+  "value": 2026,
+  "source": "src/validation_common.py SEED",
+  "how": "random seed of the samples"
+ },
+ "ci_level": {
+  "shown": "95%",
+  "value": 0.95,
+  "source": "src/validation_report.py Z95",
+  "how": "confidence level of the Wilson intervals"
+ },
+ "val_samples": {
+  "shown": "50 large roofs drawn at random from 8,727, hand-labelling on imagery not started yet; a sample of 30 open-land patches will be drawn from an interim build of the farm layer",
+  "value": {
+   "roofs_n": 0,
+   "farms_n": null
+  },
+  "source": "app/data/validation_summary.json (src/validation_report.py, from docs/validation/*.csv)",
+  "how": "sample sizes and labelling status"
+ },
+ "val_roofs": {
+  "shown": "result pending (labelling not started yet)",
+  "value": {
+   "status": "not_started",
+   "n": 0,
+   "n_yes": 0,
+   "precision": null,
+   "wilson_95": [
+    null,
+    null
+   ],
+   "checked_on": null
+  },
+  "source": "app/data/validation_summary.json (src/validation_report.py, from docs/validation/*.csv)",
+  "how": "roofs layer: n_yes / n with Wilson 95% interval ('unsure' counts as not a building)"
+ },
+ "val_osm": {
+  "shown": "pending (needs the roof labels)",
+  "value": {
+   "n": 0,
+   "n_yes": 0,
+   "share": null,
+   "wilson_95": [
+    null,
+    null
+   ]
+  },
+  "source": "app/data/validation_summary.json (src/validation_report.py, from docs/validation/*.csv)",
+  "how": "roofs labelled real buildings with known_solar_osm False: share with panels visible"
+ },
+ "val_farms": {
+  "shown": "result pending",
+  "value": {
+   "status": null,
+   "n": null,
+   "n_yes": null,
+   "precision": null,
+   "wilson_95": null,
+   "checked_on": null
+  },
+  "source": "app/data/validation_summary.json (src/validation_report.py, from docs/validation/*.csv)",
+  "how": "farm layer ('open' basis): n_yes / n with Wilson 95% interval"
+ },
+ "halfwidth_txt": {
+  "shown": "with 50 roofs an interval can be as wide as \u00b113 percentage points",
+  "value": 0.1335548568317142,
+  "source": "src/validation_report.py wilson()",
+  "how": "widest half-width of the intervals shown, or the worst case for the roof sample (at 50% precision) before any are shown"
+ },
+ "farm_summary": {
+  "shown": "Numbers come from the solar farm layer once it is integrated into the app.",
+  "value": null,
+  "source": "not available here (app/farms.py absent)",
+  "how": "patches, hectares and MW passing the default farm screen"
+ }
+}

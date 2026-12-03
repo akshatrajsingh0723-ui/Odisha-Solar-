@@ -8,8 +8,11 @@ district by district. It ranks the 30 districts by priority and suggests an acti
 
 - **Users:** OREDA, the four DISCOMs and the state energy department, deciding where to put subsidies,
   awareness camps, installer capacity and pipeline clearing.
-- **Built on real, sourced data only.** Every input file is traceable to a saved original with a SHA-256 hash (see [DATA.md](DATA.md)).
-  Assumptions are visible sliders, not hidden constants.
+- **Built on real, sourced data only.** Every input has a row in [DATA.md](DATA.md) with its source and licence.
+  The adoption evidence (Lok Sabha annexure, tracker snapshot) and the OpenStreetMap snapshot carry SHA-256 hashes. The footprint
+  files are checked by byte size against the source listing. The boundaries and NASA POWER files are not hashed yet, and the
+  NASA POWER and Lok Sabha rows have no recorded access date yet (DATA.md, open item 7).
+  The physical assumptions, filters and weights are visible sliders, not hidden constants.
 
 > The original planning notes and the problem brief are in [`docs/`](docs/).
 
@@ -21,20 +24,35 @@ district by district. It ranks the 30 districts by priority and suggests an acti
 | Map | Choropleth of any metric: priority, untapped MW, penetration, conversion, gap vs expected |
 | Priority list | Ranked districts, full table, CSV download, comparison against a naive baseline |
 | District profile | One district's numbers and rule-based suggested actions |
-| Methods & data | Formulas, limitations, tracker vs official consistency check, sources and licences |
+| Rooftop sites | Inside one district: a ~1 km grid of candidate roofs (home-size vs larger), the largest single roofs with coordinates and map links, solar already mapped in OpenStreetMap, CSV downloads |
+| Methods & data | Formulas, rooftop site finder method, hand-check validation results, limitations, tracker vs official consistency check, sources and licences |
 
 ## Key results with default assumptions (as of 3 Dec 2026)
 
-- 3.08 lakh systems installed (671.7 MW) and 1.68 lakh applications still pending.
+- 3.08 lakh systems installed (671.7 MW). Applications exceed installations by 1.68 lakh (third-party tracker). That is not a verified
+  backlog: the daily gap moved between 1.65 and 2.14 lakh over the last 7 readings, and no free source says which applications are live.
 - Upper-bound technical potential is about 31 GW, so about 2.1% of it is installed. The upper bound includes all roof types; see limitations.
+- District figures below (gaps against the baseline, conversion, Top-10, the leave-one-out check) use the district split of the
+  **third-party** Solentra tracker (3 Dec 2026). Only its state total is cross-checked against the official figure, so the district
+  split is not independently verified.
 - Under-adopting relative to building stock: Koraput, Kandhamal, Nabarangapur and Malkangiri, 52-71% below expected.
-- Lowest application-to-install conversion: Anugul (31%) and Kandhamal (34%). These point to a pipeline problem rather than a demand problem.
+- Lowest application-to-install conversion: Anugul (31%) and Kandhamal (34%). These are the first places to check where applications
+  stall. The data cannot say at which step, or rule out applications that were dropped or rejected.
 - **Top-10 priority** (default weights): Koraput, Nabarangapur, Kandhamal, Sundargarh, Anugul, Kendujhar, Malkangiri, Mayurbhanj, Debagarh, Rayagada.
-  Compared with a naive "biggest districts first" list, it swaps out districts that are large but already adopting well
-  (Ganjam, Baleshwar, Cuttack, Khordha, Balangir, Kalahandi) for districts adopting far below what their building stock predicts.
-  Only 4 of 10 districts overlap with the naive list, and the rank correlation between score and building count is 0.12.
-- The building-stock baseline explains only part of adoption (R² 0.55, leave-one-out median error 56%). Treat the gaps as leads to investigate, not verdicts.
+  Compared with a naive "biggest districts first" list, it swaps out six large districts for smaller ones that are 27-71% below what
+  their building stock predicts (Koraput, Kandhamal, Nabarangapur, Malkangiri, Debagarh, Rayagada). Four of the six dropped are above
+  their baseline (Baleshwar, Ganjam, Khordha, Cuttack); the other two are near or modestly below it and rank just outside the top 10
+  (Balangir 11th, Kalahandi 12th). Only 4 of 10 districts overlap with the naive list, and the rank correlation between score and
+  building count is 0.12.
+- The building-stock baseline explains only part of adoption (R² 0.55). Checked leave-one-out, a typical district's installs land within
+  a factor of 1.56 of the baseline (median error 56%); the four districts above miss it by a factor of 2.1-3.5. Treat the gaps as leads to investigate, not verdicts.
   The southern districts that rank highest may have more kutcha roofs or lower incomes. Census roof-material data (next step) is needed to separate a barrier from an unsuitable building stock.
+- **Rooftop site finder:** 81.17 lakh candidate roofs in 98,579 grid cells of about 1 km. 94.7% of them are home-size (under 200 m²), holding 80.5% of the candidate roof area.
+  Odisha has 43,827 candidate roofs of at least 500 m² (about 1,885 MWp, upper bound). The app lists only the 300 largest per district
+  (27 of 30 districts reach that cap): **8,727 large roofs** with coordinates, about 823 MWp at the default assumptions.
+  **Only 1 of these 8,727 has a solar feature mapped in OpenStreetMap within 15 m**, so the OSM flag cannot tell which roofs already have panels.
+- **Validation:** 50 of the 8,727 listed large roofs were drawn at random (seed 2026) for hand-checking on imagery. Labelling has not
+  started yet (4 Dec 2026). The Methods tab shows the measured precision with its 95% interval once `app/data/validation_summary.json` holds labels.
 
 ## Run locally
 
@@ -45,7 +63,7 @@ pip install -r requirements.txt
 streamlit run app/streamlit_app.py
 ```
 
-The app needs only `app/data/` (about 150 KB, committed). It does not need the raw data.
+The app needs only `app/data/` (about 5.3 MB, committed; 4.4 MB of it is the rooftop grid). It does not need the raw data.
 
 ## Deploy
 
@@ -71,8 +89,11 @@ pytest -q
 | Footprint files covering Odisha | `src/vida_cells.py`, `src/vida_download.py` | 16 GeoParquet files, size-checked |
 | Footprints to district bins (streamed, low memory) | `src/process_vida.py` | `data/processed/vida_district_bins.csv` |
 | Solar resource (NASA POWER, 30 points) | `src/fetch_nasa_power.py` | `data/processed/nasa_power_districts.csv` |
+| Footprints to a ~1 km grid and the largest roofs per district (streamed) | `src/process_rooftop_grid.py` | `data/processed/rooftop_grid.parquet`, `big_roofs.csv` |
+| Solar mapped in OpenStreetMap (dated Overpass snapshot + `.sha256`) | `src/fetch_osm_solar.py` (`--refresh` for a new snapshot) | `data/raw/osm/`, `data/processed/osm_solar_odisha.csv` |
 | Adoption (official PDFs hash-verified, tracker snapshot parsed) | `src/fetch_adoption.py`, `src/clean_adoption.py` | `data/processed/adoption_districts.csv` |
 | App bundle | `src/build_app_data.py` | `app/data/*` |
+| Validation sample and summary (hand labels in between) | `src/sample_validation.py`, `src/validation_report.py` | `docs/validation/*.csv`, `app/data/validation_summary.json` |
 
 ## Method (short)
 
@@ -85,15 +106,58 @@ pytest -q
    The first three are size-adjusted, so the ranking is not just district size.
 7. **Suggestions** are transparent rules, listed in the app.
 
+### Rooftop site finder (Rooftop sites tab)
+
+1. **Grid:** every footprint goes into a 0.01° cell (about 1.1 km) by the centre of its outline box, and into a district by the same
+   point-in-polygon rule as the district table. The same size and confidence filters apply, so a district's cells add up exactly
+   to its district total (checked in `tests/test_model.py`).
+2. **Home-size vs larger roofs:** candidate roofs under 200 m² (sidebar: 100 or 200) count as home-size, assumed to be one household.
+   Larger ones are shops, schools, offices, sheds, or several houses detected as one outline.
+3. **Cell potential** = roof area × usable share ÷ m² per kWp, and generation uses the district GHI, the same formulas as the district model.
+4. **Large-roof list (a capped shortlist):** the pipeline keeps only the 300 largest outlines of at least 500 m² per district, and 27 of
+   the 30 districts reach that cap. The app lists those above the sidebar size (500 to 5,000 m²) that pass the confidence filter, with a
+   system size, generation and an OpenStreetMap map link. It is not a count of all large roofs.
+5. **"Solar mapped in OSM" flag:** a listed roof is flagged when an OpenStreetMap solar feature lies within 15 m (sidebar: 0-50 m) of its
+   outline box. **"No solar mapped in OSM" does not mean "no panels".** OSM holds 326 solar features in Odisha (snapshot 3 Dec 2026),
+   while about 3.08 lakh PM Surya Ghar systems are installed (third-party tracker), and 211 of those features are one cluster in Rayagada.
+   The flag marks the few sites volunteers have mapped; it says nothing about every other roof.
+
+### Validation (hand-checks)
+
+`src/sample_validation.py` draws a simple random sample with seed 2026: 50 roofs from the large-roof list (default settings), and
+30 patches with `land_basis == "open"` from device B's interim farm screening build. Each site is checked by looking at top-down imagery:
+real building, roof type and visible panels for roofs; open land, current use and visible access for patches. The imagery source and date
+go into every row, and no imagery is copied. Rows are labelled in draw order, so an unfinished file is still a random subset.
+`src/validation_report.py` writes `app/data/validation_summary.json` with n, the number correct, precision and its Wilson 95% interval
+per layer. The Methods tab shows it, marked "interim" until every drawn row is labelled. "Unsure" counts as not correct.
+Among sampled real buildings with no OSM solar mapped, the share that shows panels is a rough estimate of how often "no solar mapped"
+hides real panels on the large-roof list. It is probably an underestimate: panels installed after the imagery date cannot show, and
+"unclear" counts as no.
+
+```bash
+python src/sample_validation.py check   # the CSVs in docs/validation/ are exactly the seed-2026 draw
+python src/validation_report.py         # labels -> app/data/validation_summary.json
+```
+Labelling rules: [`docs/validation/LABELLING_GUIDE.md`](docs/validation/LABELLING_GUIDE.md).
+
 ## Limitations
 
 - **Potential is an upper bound.** Roof material (concrete vs thatch or tin), building use and shading are not in the data.
   Census 2011 roof-material tables are the next addition.
 - Footprints are ML-detected (Google V3 2023, Microsoft 2024) and contain errors. Boundaries are Census 2011.
 - District adoption comes from a **third-party tracker** that reads pmsuryaghar.gov.in. Its **state total** is plausible against the
-  official Lok Sabha figure: the implied daily rate between the two is within 11% of the tracker's own rate. The **district split**
+  official Lok Sabha figure: the implied daily rate between the two (about 1,378/day) is about 11% above the tracker's own observed
+  rate (about 1,239/day; ratio 1.11). The **district split**
   is not independently verified, because no official district source was reachable. The app can switch to official-anchored totals.
 - NASA POWER is coarse, so it scales generation but does not differentiate districts.
+- **Rooftop site finder:** an outline is not a usable roof. Shading, tilt, roof material and structural strength are unknown, and a very
+  large outline can be a factory shed or several buildings detected as one. Treat the lists as leads, and check a site on imagery or in
+  person before any outreach. The home-size split is by footprint size only, not by building use.
+- **OpenStreetMap solar is far from complete:** 326 mapped features against about 3.08 lakh installations. "No solar mapped in OSM" does
+  not mean "no panels".
+- **Validation is small:** the 95% interval is up to about ±13 percentage points for 50 roofs and ±17 for 30 patches (widest when
+  precision is near 50%). It covers the large-roof list (not home-size roofs or the grid counts) and, once the farm layer ships, a sample
+  of `open` farm patches (not `open+crop`). It measures precision, not how many buildings or how much open land the data misses.
 - No household-level, meter or DISCOM network data are used. Nothing is simulated.
 
 ## Design variations (static prototypes)
@@ -107,11 +171,13 @@ which has everything inlined so you can send a single file, and `dist/odisha-sol
 ## Repository layout
 
 ```
-app/            Streamlit app (streamlit_app.py), model (model.py), small data bundle (data/)
-src/            reproducible data pipeline
-tests/          model tests + headless app tests (pytest)
-data/           raw/ and processed/ (git-ignored except data/raw/adoption evidence files)
-docs/           problem brief, original planning notes
+app/            Streamlit app (streamlit_app.py), model (model.py), one module per tab (tab_*.py), data bundle (data/)
+src/            reproducible data pipeline, validation sampling and report
+tests/          model, validation and headless app tests (pytest)
+data/           raw/ and processed/ (git-ignored except the small adoption and OSM evidence files)
+docs/           problem brief, planning notes, team plan, hand-off notes (handoff/), validation samples and labels (validation/)
+pitch/          pitch slides and the source of every number in them (NUMBERS.md)
+tools/          zip hand-off between the team's devices (team_handoff.py) and file ownership
 designs/        10 static design variations + gallery (index.html)
 DATA.md         provenance, licences, hashes, open issues
 ```
@@ -119,6 +185,11 @@ DATA.md         provenance, licences, hashes, open issues
 ## Licences and attribution
 
 Building footprints: Google-Microsoft Open Buildings combined by VIDA (**ODbL v1.0**). They contain Google Open Buildings and Microsoft
-Global ML Building Footprints. Derived databases must stay under ODbL with attribution.
-Boundaries: DataMeet India community (CC BY 4.0). Solar data: NASA Langley Research Center POWER Project.
+Global ML Building Footprints. Derived databases must stay under ODbL with attribution. That includes the rooftop grid, the large-roof list
+and the CSV downloads from the Rooftop sites tab.
+Solar features: © OpenStreetMap contributors (**ODbL v1.0**).
+Boundaries: Census-2011 districts by the [DataMeet India community](https://github.com/datameet/maps),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); modified (Odisha subset, simplified, coordinates rounded in `src/build_app_data.py`).
+Solar data: NASA Langley Research Center POWER Project.
 Adoption: Parliament of India / MNRE (Lok Sabha USQ 1698); Solentra tracker (third-party).
+Map tiles: © OpenStreetMap contributors, © CARTO. Validation labels (the team's own work; labelling not started as of 4 Dec 2026): imagery is looked at, not copied.

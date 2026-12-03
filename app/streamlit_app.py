@@ -180,7 +180,7 @@ with tab_map:
     m.update_traces(marker_line_width=1, marker_line_color="white")
     m.update_layout(height=620, margin=dict(l=0, r=0, t=0, b=0), coloraxis_colorbar=dict(title=label, thickness=12))
     st.plotly_chart(m, width="stretch", theme="streamlit")
-    st.caption("Boundaries: Census 2011 districts (DataMeet). Basemap © OpenStreetMap contributors, © CARTO.")
+    st.caption("Boundaries: Census 2011 districts (DataMeet, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), simplified). Basemap © OpenStreetMap contributors, © CARTO.")
 
 # ---------------- Priority list ----------------
 with tab_rank:

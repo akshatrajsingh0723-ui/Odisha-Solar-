@@ -1,0 +1,3976 @@
+{
+ "built": "2026-12-04",
+ "projection": "Albers Equal Area Conic, WGS84, standard parallels 18.5N and 21.5N, origin 20N 84.5E (custom, metres)",
+ "projection_proj4": "+proj=aea +lat_1=18.5 +lat_2=21.5 +lat_0=20 +lon_0=84.5 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs",
+ "cell_m": 100.0,
+ "area_definition": "area_ha = hectares of eligible WorldCover pixels (shrub, grass, bare; plus crop for open+crop) in the patch's 1-ha cells, in the equal-area projection above. footprint_ha = number of cells (1 ha each).",
+ "pipeline_thresholds": {
+  "open_min_share_pct": 50.0,
+  "excluded_max_share_pct": 50.0,
+  "cell_max_slope_pct": 20.0,
+  "split_component_ha": 2500.0,
+  "split_block_km": 5.0,
+  "line_densify_m": 50.0,
+  "substation_types_excluded": [
+   "traction",
+   "industrial"
+  ],
+  "exclude_osm_water": "natural=water or landuse=reservoir, cell centre inside",
+  "pipeline_min_patch_ha": 1.0,
+  "min_patch_ha": 20.0
+ },
+ "n_patches": {
+  "open": 8292,
+  "open+crop": 12636
+ },
+ "dropped_by_size_budget": {
+  "open": {
+   "patches": 227907,
+   "area_ha": 513205.7,
+   "share_of_area_pct": 48.8,
+   "all_patches": 236199,
+   "all_area_ha": 1050620.3
+  },
+  "open+crop": {
+   "patches": 80983,
+   "area_ha": 209859.2,
+   "share_of_area_pct": 3.2,
+   "all_patches": 93619,
+   "all_area_ha": 6588608.5
+  }
+ },
+ "pipeline_stats": {
+  "open": {
+   "cells_landcover_ok": 1747390,
+   "cells_removed_by_osm_water": 88776,
+   "cells_removed_by_slope_cap": 254502,
+   "cells_eligible": 1404112,
+   "patches_before_floor": 236199,
+   "patches_after_floor": 126131,
+   "area_ha_before_floor": 1050620.2601470654,
+   "patches": 126131,
+   "district_by_majority": 0,
+   "area_ha": 981151.9519292513,
+   "in_protected": 2175
+  },
+  "open+crop": {
+   "cells_landcover_ok": 7659281,
+   "cells_removed_by_osm_water": 116893,
+   "cells_removed_by_slope_cap": 258839,
+   "cells_eligible": 7283549,
+   "patches_before_floor": 93619,
+   "patches_after_floor": 56617,
+   "area_ha_before_floor": 6588608.507962371,
+   "patches": 56617,
+   "district_by_majority": 2,
+   "area_ha": 6564301.488938492,
+   "in_protected": 1883
+  }
+ },
+ "odisha_landcover_share_pct": {
+  "shrub": 0.3,
+  "grass": 12.99,
+  "crop": 34.8,
+  "bare": 0.65,
+  "excluded": 51.26,
+  "other": 0.0
+ },
+ "licence": {
+  "licence": "ODbL 1.0 (the patches are shaped and flagged with OpenStreetMap data)",
+  "contains": "Adapted data from ESA WorldCover 2021 (CC BY 4.0; attribution above) and Copernicus DEM GLO-90 (notice and disclaimer above); OpenStreetMap substations, power lines, water, protected areas and solar plants (ODbL 1.0).",
+  "columns": {
+   "worldcover": [
+    "lat",
+    "lon",
+    "xmin",
+    "ymin",
+    "xmax",
+    "ymax",
+    "area_ha",
+    "footprint_ha",
+    "share_shrub_pct",
+    "share_grass_pct",
+    "share_bare_pct",
+    "share_crop_pct",
+    "share_excluded_pct"
+   ],
+   "copernicus_dem": [
+    "slope_mean_pct",
+    "slope_p90_pct"
+   ],
+   "openstreetmap": [
+    "dist_substation_km",
+    "substation_kv",
+    "dist_line_km",
+    "in_protected",
+    "dist_solar_plant_km"
+   ],
+   "datameet_census_2011_boundaries": [
+    "district"
+   ]
+  },
+  "caveat": "Reading of the licences, not legal advice: CC BY 4.0 s.3(a)(4) lets adapted material carry another licence that does not stop recipients complying with CC BY; ODbL s.4.4(d) forbids adding incompatible contents. OSMF has not ruled on this combination."
+ },
+ "sources": {
+  "worldcover": {
+   "name": "ESA WorldCover 10 m 2021 v200",
+   "url": "https://doi.org/10.5281/zenodo.7254221",
+   "tiles_url": "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/",
+   "licence": "CC BY 4.0",
+   "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+   "attribution": "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium",
+   "citation": "Zanaga, D., Van De Kerchove, R., Daems, D., De Keersmaecker, W., Brockmann, C., Kirches, G., Wevers, J., Cartus, O., Santoro, M., Fritz, S., Lesiv, M., Herold, M., Tsendbazar, N.E., Xu, P., Ramoino, F., Arino, O., 2022. ESA WorldCover 10 m 2021 v200. doi:10.5281/zenodo.7254221.",
+   "modification": "10 m classes counted per 100 m equal-area cell, cells joined into patches; no pixel values are redistributed.",
+   "accuracy": "Overall accuracy 76.7 ± 0.5 % globally and 82.1 ± 1.0 % for Asia (Product User Manual v2.0, section 6); no Odisha-specific figure.",
+   "accessed": "2026-12-04",
+   "tiles": {
+    "ESA_WorldCover_10m_2021_v200_N15E081_Map.tif": "c8688cf916236e6df08aa076ac813bd3562a122b8feae92c92de6b78989e24e6",
+    "ESA_WorldCover_10m_2021_v200_N18E081_Map.tif": "6c3470a2b235883df2577441199a6e730055776b86eb81f2b9e7f6adbd88278d",
+    "ESA_WorldCover_10m_2021_v200_N18E084_Map.tif": "43a88a24791410e97c68b06be427b2d59a5fbcf73eeb7c7ed224c516fbc7b815",
+    "ESA_WorldCover_10m_2021_v200_N18E087_Map.tif": "21c1aa0b7189713fd823b8944c4e359695a906813cf109c7c985f9a831941b12",
+    "ESA_WorldCover_10m_2021_v200_N21E081_Map.tif": "a2041f7e61ce3abed44fd367d9222154141b01b96f3ab3664f609df25e52cd8f",
+    "ESA_WorldCover_10m_2021_v200_N21E084_Map.tif": "aca090736006257bb9ecdbac7a1a03597d38bf0ed56504ac9499ec003e84fbbe",
+    "ESA_WorldCover_10m_2021_v200_N21E087_Map.tif": "a652fbd8e327ceb600d309f1934223a8d95d7ab0902dbc524c830aba9587b160"
+   },
+   "product_user_manual_sha256": "4301a3d95260d88bd4315f43ccf2a12ef74ad391109b9f36e22b6e51d8490107",
+   "not_in_bucket": []
+  },
+  "dem": {
+   "name": "Copernicus DEM GLO-90 (COG_30 tiles, AWS Open Data, 2021 release)",
+   "url": "https://registry.opendata.aws/copernicus-dem/",
+   "licence": "Licence for COP-DEM-GLO-90-F Global 90m Full, Free & Open (ESA; CCM data access licence issued 21/02/2025, pp.19-21)",
+   "licence_url": "https://dataspace.copernicus.eu/sites/default/files/media/files/2025-06/copernicus_contributing_mission_data_access_v2_cop_dem_licenses.pdf",
+   "notice": "produced using Copernicus WorldDEM™-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
+   "disclaimer": "The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM™-90.",
+   "trademarks": "Copernicus is a trade mark owned by the European Union, WorldDEM™ is a trade mark owned by Airbus Defence and Space GmbH.",
+   "note": "A Digital Surface Model: includes buildings, infrastructure and vegetation, so slope near tree lines and villages is the slope of the canopy or roofs. The INFO/eula_F.pdf inside each AWS tile folder is the GLO-30-R / EEA-10-R licence, not GLO-90-F (recorded as a mismatch; the GLO-90-F licence governs GLO-90).",
+   "accessed": "2026-12-04",
+   "tiles": {
+    "Copernicus_DSM_COG_30_N17_00_E081_00_DEM.tif": "df1ef75bc4a37487496df73a596fd93caa06336eaae11c7aaeb574925cc47e28",
+    "Copernicus_DSM_COG_30_N17_00_E082_00_DEM.tif": "09b3a9a779f7500f99abbdb2a1b33e72c48297db282186c558fb92daac9506d3",
+    "Copernicus_DSM_COG_30_N18_00_E081_00_DEM.tif": "789cdbe61ca2f9406fa0bd1010cb50154c8e7551e242d52fb72d00fd51c1e929",
+    "Copernicus_DSM_COG_30_N18_00_E082_00_DEM.tif": "a5115d2584714a15f3e87db13068c4bae1de4b41bf4ae4a08b48bb20bd9f88ef",
+    "Copernicus_DSM_COG_30_N18_00_E083_00_DEM.tif": "b6f523006fb182b3fbaeab263b86bb74748a91bcb1dc03f3fd06113f989b819c",
+    "Copernicus_DSM_COG_30_N18_00_E084_00_DEM.tif": "d43110be73c64feded5b07711bf3c353159c980d0cc202ebd7595fb55bd485c4",
+    "Copernicus_DSM_COG_30_N19_00_E081_00_DEM.tif": "781e4dcb34bd01a66300242811a2a48f98fabe4a857313fd4ccf74333670873c",
+    "Copernicus_DSM_COG_30_N19_00_E082_00_DEM.tif": "409babca98b10d671afb765b450ae56e6e0fd7d1d668ba6d391af0f415c3a3f7",
+    "Copernicus_DSM_COG_30_N19_00_E083_00_DEM.tif": "15977b7725053da4ee77bf290d6a153e5478aa1fb985072fa5de565867adc89a",
+    "Copernicus_DSM_COG_30_N19_00_E084_00_DEM.tif": "044b9a3e5effa271e1a202adb598f9c8c5b3899cd1246b269a7df4655d7a3f3d",
+    "Copernicus_DSM_COG_30_N19_00_E085_00_DEM.tif": "2a27c7032d37eae9ed84d8496b8f3538a7bc589f1bc93bfa45f392e95feac610",
+    "Copernicus_DSM_COG_30_N19_00_E086_00_DEM.tif": "5401ce8bd70febfb0a535287c78986dc86966412528d373cab5d4c5d812fc58a",
+    "Copernicus_DSM_COG_30_N20_00_E081_00_DEM.tif": "099b520f256cea2e39a17c662a36c32065d07f45adfe1da10b07c65994107513",
+    "Copernicus_DSM_COG_30_N20_00_E082_00_DEM.tif": "601fb720d9821b538c2895be7027e5c74eed6aecd8799c5d721978bd1e267bdb",
+    "Copernicus_DSM_COG_30_N20_00_E083_00_DEM.tif": "3a8446eea34e277983b957609b10b87b4e4ea7ce975a5028e5fafa6335915dfd",
+    "Copernicus_DSM_COG_30_N20_00_E084_00_DEM.tif": "129f4203885331665df547cf8467286432e92503cc774c6dc739ecb21f1eaaf4",
+    "Copernicus_DSM_COG_30_N20_00_E085_00_DEM.tif": "b8ccc2f65dbcce36fb5df78d2c71df28a26657ff58f6d4aa2291f3327e86f123",
+    "Copernicus_DSM_COG_30_N20_00_E086_00_DEM.tif": "58292103b8d629b5a7fd2a11763dc2879e8b5430eaadfc4730ad1219cd0b2609",
+    "Copernicus_DSM_COG_30_N20_00_E087_00_DEM.tif": "6f7fea0d469ccec40f056ffe6203db3a44c89f00c7e230a167283501d0a614fb",
+    "Copernicus_DSM_COG_30_N21_00_E082_00_DEM.tif": "9909b46d83b545a5ae492e4fc886730132d1f3af4e603712338605266597f226",
+    "Copernicus_DSM_COG_30_N21_00_E083_00_DEM.tif": "09655421f6e9aba5e78c300c66dccc3735601e2965e5c03030aa46a5111462ff",
+    "Copernicus_DSM_COG_30_N21_00_E084_00_DEM.tif": "13854df1f745b38f1cb4482e1f41a78855790f8a24f5ef77a484bac79866cbe7",
+    "Copernicus_DSM_COG_30_N21_00_E085_00_DEM.tif": "e9eb621a3bd9a35bd3dd028eb958857c107da3f183d8e3199205480b3630c7a5",
+    "Copernicus_DSM_COG_30_N21_00_E086_00_DEM.tif": "013b143e56a85f74d24b38b1c1abd5f01808d85762517ce2ab208a68e1d1500a",
+    "Copernicus_DSM_COG_30_N21_00_E087_00_DEM.tif": "45b7c17b4755a8ee8c168e88920daa4914c544c825116653afd62d265032ef33",
+    "Copernicus_DSM_COG_30_N22_00_E083_00_DEM.tif": "05fac554299b2d390d326d1b72df2169f6dd9898d98b86b43043aefe138853dd",
+    "Copernicus_DSM_COG_30_N22_00_E084_00_DEM.tif": "ce79f67d38c70e283caee41a5f22e6a0f89485bc71fd8d5d54892c22a98d373f",
+    "Copernicus_DSM_COG_30_N22_00_E085_00_DEM.tif": "cd7a53213ae61a2d542bc9f7080a60365240817a129110c10c1e938976027e3f",
+    "Copernicus_DSM_COG_30_N22_00_E086_00_DEM.tif": "89271df1d69acd3312e03dcf58534e9325c40892eb6a9947133ec8d7e23c22d1",
+    "Copernicus_DSM_COG_30_N22_00_E087_00_DEM.tif": "e6f910659666ceca93976b7dbcb3eb1f10eaeb026cb89bddb020caf0e82eb050"
+   }
+  },
+  "osm_power": {
+   "name": "OpenStreetMap",
+   "licence": "ODbL 1.0",
+   "licence_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+   "attribution": "© OpenStreetMap contributors",
+   "copyright_url": "https://www.openstreetmap.org/copyright",
+   "service": "Overpass API, overpass-api.de (FOSSGIS): four one-off queries saved to dated files; the operator's terms prohibit mass downloading, so refresh rarely or use a regional extract instead.",
+   "snapshot": "osm_power_odisha_2026-12-04.json",
+   "sha256": "812645a1eda18d174a1f5a0451bcd3aa5049e9d97fc29306850d535640763e80",
+   "osm_base": "2026-12-03T18:34:38Z",
+   "accessed": "2026-12-04",
+   "query": "[out:json][timeout:900];\narea[\"ISO3166-2\"=\"IN-OD\"][\"admin_level\"=\"4\"]->.a;\nnwr[\"power\"=\"substation\"](area.a)->.s;\nway[\"power\"=\"line\"](area.a)->.l;\n.s out center tags;\n.l out geom tags;"
+  },
+  "osm_protected": {
+   "name": "OpenStreetMap",
+   "licence": "ODbL 1.0",
+   "licence_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+   "attribution": "© OpenStreetMap contributors",
+   "copyright_url": "https://www.openstreetmap.org/copyright",
+   "service": "Overpass API, overpass-api.de (FOSSGIS): four one-off queries saved to dated files; the operator's terms prohibit mass downloading, so refresh rarely or use a regional extract instead.",
+   "snapshot": "osm_protected_odisha_2026-12-04.json",
+   "sha256": "706031b98e3e8e9a67eaf13e288648ef31c4028d7bef4946bcc25d3b2415b1d7",
+   "osm_base": "2026-12-03T18:38:49Z",
+   "accessed": "2026-12-04",
+   "query": "[out:json][timeout:900];\narea[\"ISO3166-2\"=\"IN-OD\"][\"admin_level\"=\"4\"]->.a;\n(\n  nwr[\"boundary\"=\"protected_area\"](area.a);\n  nwr[\"leisure\"=\"nature_reserve\"](area.a);\n);\nout geom;",
+   "polygons": 29
+  },
+  "osm_water": {
+   "name": "OpenStreetMap",
+   "licence": "ODbL 1.0",
+   "licence_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+   "attribution": "© OpenStreetMap contributors",
+   "copyright_url": "https://www.openstreetmap.org/copyright",
+   "service": "Overpass API, overpass-api.de (FOSSGIS): four one-off queries saved to dated files; the operator's terms prohibit mass downloading, so refresh rarely or use a regional extract instead.",
+   "snapshot": "osm_water_odisha_2026-12-04.json",
+   "sha256": "0eea7312e2170126a3a92f173e66e50b28a710d15cc00a11d4860bcfd9263fcf",
+   "osm_base": "2026-12-03T18:53:06Z",
+   "accessed": "2026-12-04",
+   "query": "[out:json][timeout:900];\narea[\"ISO3166-2\"=\"IN-OD\"][\"admin_level\"=\"4\"]->.a;\n(\n  nwr[\"natural\"=\"water\"](area.a);\n  nwr[\"landuse\"=\"reservoir\"](area.a);\n);\nout geom;",
+   "polygons": 9470,
+   "use": "cells whose centre lies in a water polygon are never eligible"
+  },
+  "boundaries": {
+   "name": "DataMeet Census-2011 districts (Odisha subset, via src/fetch_boundaries.py)",
+   "url": "https://github.com/datameet/maps/tree/master/Districts/Census_2011",
+   "licence": "CC BY 4.0",
+   "files": {
+    "2011_Dist.dbf": "2c7b03578fdf41a4c4e29941a564fa90bf0b0e4f865f5e54481ef7ac8494eb7d",
+    "2011_Dist.prj": "a02a27b1d1982c8516d83398e85a3c8b1aef1713c13ef4d84d7bde17430c07c4",
+    "2011_Dist.shp": "3636e627a519f67b4615b6a97df48c2b279e8c7b2566d3bfbc3eda1d06e33206",
+    "2011_Dist.shx": "12b6028dfac9e3f20686b3d0a44f9d3989acfdb3f3cda853881d1cf2d8579eab"
+   }
+  },
+  "osm_solar_plants": {
+   "file": "app/data/osm_solar.csv",
+   "rows_used": "kind == 'plant'",
+   "n": 63,
+   "sha256": "5dd6479cd6aa36a5e50999cc9e74489384af25ec9c8aeaa86aef920e495d04d1",
+   "licence": "ODbL 1.0"
+  }
+ },
+ "evidence": [
+  {
+   "key": "pm_kusum_2024",
+   "title": "Comprehensive guidelines for implementation of PM-KUSUM Scheme (MNRE Order 32/645/2017-SPV, 17.01.2024)",
+   "publisher": "MNRE",
+   "date": "2024-01-17",
+   "url": "https://apipmk.mnre.gov.in/api/Master_Document_Landing/SliderImage?docid=115&docspid=41",
+   "file": "pmkusum_comprehensive_guidelines_2024-01-17_2026-12-04.pdf",
+   "sha256": "0993f5b01b355958f34089a9975986a454441be93ff9c3204973a44ce8c2d694",
+   "quotes": [
+    {
+     "text": "These consolidated guidelines subsume all the previously issued amendments from time to time.",
+     "location": "PDF p.2, s.3",
+     "supports": "the 2024 text is the operative one"
+    },
+    {
+     "text": "Decentralized Ground/ Stilt Mounted Grid Connected Solar or other Renewable Energy based Power Plants by farmers on their land",
+     "location": "PDF p.3, s.4.1(i)",
+     "supports": "how the 2024 text describes Component A plants (no land-type list in the text layer)"
+    },
+    {
+     "text": "of capacity of 500 kW to 2 MW will be setup by Renewable Power Generator (RPG).",
+     "location": "PDF p.3, s.4.1(ii)",
+     "supports": "Component A plant size 0.5-2 MW"
+    },
+    {
+     "text": "The REPP will be preferably installed within five km radius of the sub-stations",
+     "location": "PDF p.3, s.4.1(iii)",
+     "supports": "default max_substation_km = 5 (a preference, not a rule)"
+    },
+    {
+     "text": "Considering the land required for 1 MW is around 4-5 acres",
+     "location": "PDF p.20, s.6.4.2(iv)(b)",
+     "supports": "second MNRE land-per-MW figure (1.62-2.02 ha/MW), slider range"
+    },
+    {
+     "text": "33/11 kV or 66/11 kV or 110/11 kV sub-station in rural areas",
+     "location": "PDF p.3, s.4.3(i)",
+     "supports": "the scheme's substations are distribution substations, which OSM rarely maps"
+    }
+   ],
+   "accessed": "2026-12-04"
+  },
+  {
+   "key": "pm_kusum_2019",
+   "title": "Guidelines for Implementation of PM KUSUM Scheme (MNRE OM F.No. 32/645/2017-SPV Division, 22.07.2019)",
+   "publisher": "MNRE",
+   "date": "2019-07-22",
+   "url": "https://pmkusum.mnre.gov.in/assets/pdf/KUSUMguidelines.pdf",
+   "file": "pmkusum_guidelines_2019_2026-12-04.pdf",
+   "sha256": "bfb90a7e328bbba1de09722e449198cae6d7778209fb8bb8e968efef3ac4c699",
+   "quotes": [
+    {
+     "text": "The REPP under the scheme would be implemented primarily on Barren / uncultivable land.",
+     "location": "PDF p.4, s.3.I",
+     "supports": "barren land first (2019 text, superseded in 2024)"
+    },
+    {
+     "text": "Agricultural land is also permitted under the scheme provided that solar plants are installed in stilt fashion",
+     "location": "PDF p.4, s.3.I",
+     "supports": "label open+crop 'agrivoltaic (stilt) only' (2019 text; the 2024 text speaks of 'Ground/ Stilt Mounted' plants)"
+    }
+   ],
+   "accessed": "2026-12-04"
+  },
+  {
+   "key": "pm_kusum_om_2026_03_28",
+   "title": "MNRE OM F.No. 32/645/2017-SPV Division, 28 March 2026: extension of timeline (scanned)",
+   "publisher": "MNRE",
+   "date": "2026-03-28",
+   "url": "https://apipmk.mnre.gov.in/api/Master_Document_Landing/SliderImage?docid=199&docspid=41",
+   "file": "pmkusum_om_extension_timeline_2026-03-28_2026-12-04.jpg",
+   "sha256": "2fd3685d37a898f972304f9fa9266357b802c14594e366813e81ee126a97e39e",
+   "quotes": [
+    {
+     "text": "For the completion of the PM KUSUM projects where PPAs/NTPs are signed/issued on or before 31.12.2025 only, it is decided to provide the extension of timelines till 31.03.2027.",
+     "location": "para 4",
+     "supports": "the current scheme takes no new sites",
+     "visual": true
+    },
+    {
+     "text": "the committed liabilities of PM KUSUM will be subsumed under the new scheme, PM KUSUM 2.0, which is in the proposal stage.",
+     "location": "para 2",
+     "supports": "PM KUSUM 2.0 terms are not yet known",
+     "visual": true
+    }
+   ],
+   "accessed": "2026-12-04"
+  },
+  {
+   "key": "pm_kusum_om_2026_11_25",
+   "title": "MNRE OM F.No. 32/54/2018-SPV Division, 25 November 2026: CFA release and financial closure (scanned)",
+   "publisher": "MNRE",
+   "date": "2026-11-25",
+   "url": "https://apipmk.mnre.gov.in/api/Master_Document_Landing/SliderImage?docid=215&docspid=41",
+   "file": "pmkusum_om_cfa_fls_and_financial_closure_2026-11-25_2026-12-04.pdf",
+   "sha256": "be0e13617840467e06e896bf2e94e3b64fe4d12057f69c650784e7a656730f59",
+   "quotes": [
+    {
+     "text": "No further extension of the timeline for completion of projects under PM-KUSUM shall be granted beyond 31.03.2027.",
+     "location": "PDF p.2, para 3",
+     "supports": "PM-KUSUM figures are benchmarks, not an open route",
+     "visual": true
+    }
+   ],
+   "accessed": "2026-12-04"
+  },
+  {
+   "key": "pib_2023_land_per_mw",
+   "title": "PIB release 1941142, 20 Jul 2023: MNRE written reply in Lok Sabha",
+   "publisher": "PIB / MNRE",
+   "date": "2023-07-20",
+   "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=1941142&reg=48&lang=2",
+   "file": "pib_mnre_land_per_mw_prid1941142_2026-12-04.html",
+   "sha256": "453ce4e45df058fd566ce1711f15e4f4d660ba418ff90839a5cdb2eeba579f73",
+   "quotes": [
+    {
+     "text": "an average of four acres of land is required to set up 1 MW capacity",
+     "location": "press release, 4th paragraph",
+     "supports": "default ha_per_mw = 1.62 (4 acres x 0.4047 ha)"
+    },
+    {
+     "text": "allot barren land free of all encumbrances and not falling under zones such forest, coastal etc.",
+     "location": "press release, 7th paragraph",
+     "supports": "barren land outside forest and coastal zones is the stated target"
+    }
+   ],
+   "accessed": "2026-12-04"
+  },
+  {
+   "key": "mnre_solar_park_2014",
+   "title": "MNRE No. 30/26/2014-15/NSM, 12 Dec 2014: Scheme for Development of Solar Parks and Ultra Mega Solar Power Projects",
+   "publisher": "MNRE",
+   "date": "2014-12-12",
+   "url": "https://mnre.gov.in/static/uploads/2025/08/2c34a0445a0597414a1fb20a879e3913.pdf",
+   "file": "mnre_solar_park_scheme_2014-12-12_2026-12-04.pdf",
+   "sha256": "b92e9265cfaa0614239749c9a95a53ed1012996a56a9202d83dd8b1479d3442c",
+   "quotes": [
+    {
+     "text": "The park must have at least 5 Acres per MW",
+     "location": "PDF p.7, Annexure s.4",
+     "supports": "upper end of the land-per-MW slider (2.02 ha/MW; parks of 500 MW and above)"
+    }
+   ],
+   "accessed": "2026-12-04"
+  },
+  {
+   "key": "nrel_2024_supply_curves",
+   "title": "NREL/TP-6A20-87843 (Jan 2024): Solar Photovoltaics and Land-Based Wind Technical Potential and Supply Curves for the Contiguous United States",
+   "publisher": "NREL",
+   "date": "2024-01",
+   "url": "https://docs.nlr.gov/docs/fy24osti/87843.pdf",
+   "file": "nrel_tp-6a20-87843_2024_solar_supply_curve_2026-12-04.pdf",
+   "sha256": "bbc635b3c6f1fb9333242885251fc8ee027aab87569de016a5fdd4e0701e2d71",
+   "quotes": [
+    {
+     "text": "Category Data Set Open Reference Limited Source",
+     "location": "PDF p.20, Table 4 header",
+     "supports": "column order of the slope row"
+    },
+    {
+     "text": "Terrain Slope exclusion >10% >5%",
+     "location": "PDF p.21, Table 4",
+     "supports": "default max_slope_pct = 5 (Limited regime); 10 % in the Reference regime"
+    }
+   ],
+   "accessed": "2026-12-04"
+  },
+  {
+   "key": "nrel_2012_technical_potentials",
+   "title": "NREL/TP-6A20-51946 (2012), Lopez et al.: U.S. Renewable Energy Technical Potentials: A GIS-Based Analysis",
+   "publisher": "NREL",
+   "date": "2012-07",
+   "url": "https://docs.nlr.gov/docs/fy12osti/51946.pdf",
+   "file": "nrel_tp-6a20-51946_lopez_2012_re_technical_potentials_2026-12-04.pdf",
+   "sha256": "37c00312660e4b8a45dbdfbeb3e823229d25ee154c2ae0a9d6b59eaf4a7689a1",
+   "quotes": [
+    {
+     "text": "eliminate all areas with slopes greater than or equal to 3%",
+     "location": "PDF p.11",
+     "supports": "3 % for rural utility-scale PV"
+    }
+   ],
+   "accessed": "2026-12-04"
+  },
+  {
+   "key": "irena_2021_mauritania",
+   "title": "IRENA (2021): Utility-scale solar and wind areas: Mauritania",
+   "publisher": "IRENA",
+   "date": "2021-06",
+   "url": "https://www.irena.org/-/media/Files/IRENA/Agency/Publication/2021/Jun/IRENA_utility_solar_wind_Mauritania_2021.pdf",
+   "file": "irena_utility_solar_wind_zoning_mauritania_2021_2026-12-04.pdf",
+   "sha256": "b3ecfa7af2b57c7c6146dccc8e44ed20d7b2ccb1743bad81554acd161dad1d31",
+   "quotes": [
+    {
+     "text": "should have slope values that are below 11%",
+     "location": "PDF p.10, s.2.1",
+     "supports": "11 % for utility PV (IRENA, citing Noorollahi et al. 2016)"
+    }
+   ],
+   "accessed": "2026-12-04"
+  },
+  {
+   "key": "nise_2025_ground_mounted",
+   "title": "NISE (MNRE), Solar PV Potential of India (Ground Mounted), September 2025",
+   "publisher": "National Institute of Solar Energy",
+   "date": "2025-09",
+   "url": "https://cdnbbsr.s3waas.gov.in/s3716e1b8c6cd17b771da77391355749f3/uploads/2025/09/1759223689.pdf",
+   "file": "nise_solar_pv_potential_india_ground_mounted_2025_2026-12-04.pdf",
+   "sha256": "45dc6eeeeeccec07cde6731f855c640abf57fd3a6b46a463f800421753ba904e",
+   "quotes": [
+    {
+     "text": "For India, a threshold of slope ≤10° has been adopted.",
+     "location": "PDF p.40",
+     "supports": "Indian slope limit: 10 degrees = 17.6 %"
+    },
+    {
+     "text": "While flatter terrain (<5°) is ideal",
+     "location": "PDF p.40",
+     "supports": "5 degrees = 8.7 %"
+    },
+    {
+     "text": "road and substation networks from OSM",
+     "location": "PDF p.40",
+     "supports": "NISE also uses OSM substations"
+    },
+    {
+     "text": "For this assessment, sites within 10 km of a substation were considered feasible.",
+     "location": "PDF p.50",
+     "supports": "NISE substation distance 10 km"
+    },
+    {
+     "text": "the calculation of SPV capacity takes into account the shadow-free area available for deployment",
+     "location": "PDF p.59",
+     "supports": "NISE MWp use row spacing (about 0.8 ha/MWp derived for Odisha), so compare areas, not MW"
+    },
+    {
+     "text": "25 Odisha 16442.52 1108.22 139.47",
+     "location": "PDF p.60, Table 5 (header on p.59)",
+     "supports": "benchmark: Odisha feasible wasteland 1,108.22 km2 (method differs; compare area, not MW)"
+    }
+   ],
+   "accessed": "2026-12-04"
+  },
+  {
+   "key": "worldcover_pum",
+   "title": "ESA WorldCover Product User Manual v2.0 (2022-10-24)",
+   "publisher": "ESA WorldCover consortium",
+   "date": "2022-10-24",
+   "url": "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/docs/WorldCover_PUM_V2.0.pdf",
+   "file": "worldcover_pum_v2.0_2026-12-04.pdf",
+   "sha256": "4301a3d95260d88bd4315f43ccf2a12ef74ad391109b9f36e22b6e51d8490107",
+   "quotes": [
+    {
+     "text": "The WorldCover product is provided free of charge, without restriction of use.",
+     "location": "p.19, s.5.1",
+     "supports": "licence CC BY 4.0"
+    },
+    {
+     "text": "Publications, models and data products that make use of these datasets must include proper acknowledgement",
+     "location": "p.19, s.5.1",
+     "supports": "cite the dataset"
+    },
+    {
+     "text": "It may also contain uncultivated cropland areas",
+     "location": "p.15, Table 3, class 30",
+     "supports": "grassland patches can be fallow fields"
+    },
+    {
+     "text": "Waste dump deposits and extraction sites are considered as bare.",
+     "location": "p.15, Table 3, class 50",
+     "supports": "mines and dumps appear as bare open land"
+    },
+    {
+     "text": "global overall accuracy of the WorldCover 2021 v200 product is 76.7±0.5",
+     "location": "p.24, s.6",
+     "supports": "accuracy caveat"
+    },
+    {
+     "text": "Asia 82.1 +/- 1.0",
+     "location": "p.25, table of continental accuracy",
+     "supports": "Asia-level accuracy; no Odisha figure exists"
+    }
+   ],
+   "accessed": "2026-12-04"
+  },
+  {
+   "key": "copernicus_glo90_licence",
+   "title": "Licence for COP-DEM-GLO-90-F Global 90m Full, Free & Open (in the CCM data access licence, issued 21/02/2025)",
+   "publisher": "ESA",
+   "date": "2025-02-21",
+   "url": "https://dataspace.copernicus.eu/sites/default/files/media/files/2025-06/copernicus_contributing_mission_data_access_v2_cop_dem_licenses.pdf",
+   "file": "copernicus_ccm_esa_user_licence_v2_incl_glo90_licence_2026-12-04.pdf",
+   "sha256": "bb4a01dcd7f61acefa81c9ccd76af975e12096158169acf0d7b5c44c26c8701f",
+   "quotes": [
+    {
+     "text": "(a) reproduction; (b) distribution; (c) communication to the General Public;",
+     "location": "p.20, Art. 4",
+     "supports": "derived products allowed"
+    },
+    {
+     "text": "The use rights granted under this licence are free of charge to the User.",
+     "location": "p.20, Art. 5",
+     "supports": "free"
+    },
+    {
+     "text": "produced using Copernicus WorldDEM™-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
+     "location": "p.20, Art. 6(b)",
+     "supports": "notice shown in the tab"
+    },
+    {
+     "text": "The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM™-90",
+     "location": "p.20, Art. 6(c)",
+     "supports": "disclaimer shown in the tab and the download"
+    }
+   ],
+   "accessed": "2026-12-04"
+  },
+  {
+   "key": "copernicus_dem_handbook",
+   "title": "Copernicus DEM Product Handbook v6.1 (09 Oct 2026)",
+   "publisher": "Airbus / ESA",
+   "date": "2026-10-09",
+   "url": "https://dataspace.copernicus.eu/sites/default/files/media/files/2026-10/geo1988-copernicusdem-spe-002_producthandbook_i6.1.pdf",
+   "file": "copernicus_dem_product_handbook_i6.1_2026-12-04.pdf",
+   "sha256": "344f7fb07628a2f8a44d712141245bb54af35dff76ca73cc1f5497616f1614ca",
+   "quotes": [
+    {
+     "text": "The Copernicus DEM is a Digital Surface Model (DSM) which represents the surface of the Earth including buildings, infrastructure and vegetation.",
+     "location": "p.8",
+     "supports": "slope is surface slope, not terrain slope"
+    }
+   ],
+   "accessed": "2026-12-04"
+  },
+  {
+   "key": "osm_copyright",
+   "title": "OpenStreetMap: Copyright and License",
+   "publisher": "OpenStreetMap Foundation",
+   "date": "",
+   "url": "https://www.openstreetmap.org/copyright",
+   "file": "osm_copyright_2026-12-04.html",
+   "sha256": "befaa25d123c858fbdc267d68b556c2f7913ba7ce67d3f17dee220c4c7100d3c",
+   "quotes": [
+    {
+     "text": "If you alter or build upon our data, you may distribute the result only under the same license.",
+     "location": "section 'OpenStreetMap licensing'",
+     "supports": "farm_patches.csv is released under ODbL 1.0"
+    }
+   ],
+   "accessed": "2026-12-04"
+  },
+  {
+   "key": "fossgis_overpass_terms",
+   "title": "FOSSGIS OSM server usage policy (covers overpass-api.de)",
+   "publisher": "FOSSGIS e.V.",
+   "date": "2026-11-24",
+   "url": "https://www.fossgis.de/arbeitsgruppen/osm-server/nutzungsbedingungen/",
+   "file": "fossgis_osm_server_usage_policy_2026-12-04.html",
+   "sha256": "3f5f1a11393289f5c2391a40ebe8ea853877b6fab9691c9050459a022ba9ddcf",
+   "quotes": [
+    {
+     "text": "Mass downloading of data is prohibited.",
+     "location": "English version",
+     "supports": "only a few one-off queries were made"
+    }
+   ],
+   "accessed": "2026-12-04"
+  },
+  {
+   "key": "odisha_re_policy_2022",
+   "title": "Odisha Renewable Energy Policy 2022 (Odisha Gazette Extraordinary No. 3354, 30 Nov 2022)",
+   "publisher": "Energy Department, Government of Odisha",
+   "date": "2022-11-30",
+   "url": "https://energy.odisha.gov.in/sites/default/files/2023-01/3354-Energy%20dept..pdf",
+   "file": "odisha_re_policy_2022_gazette_2026-12-04.pdf",
+   "sha256": "2ddcfdd1c4900a53a8a205eb7c0bd38d3b7e1ec71cd58a05774e371e4b51a7a6",
+   "quotes": [
+    {
+     "text": "shall be allotted for the RE projects on priority at the rates specified in the IPR.",
+     "location": "PDF p.8, Part B s.11",
+     "supports": "government and IDCO land-bank parcels are the state's first route; the app cannot see ownership"
+    },
+    {
+     "text": "The land used for development of grid connected RE projects shall be deemed to be converted for Non-Agricultural use.",
+     "location": "PDF p.9, Part B s.11",
+     "supports": "context for the agrivoltaic basis"
+    },
+    {
+     "text": "It is proposed to promote solar parks having minimum capacity of 25 MW",
+     "location": "PDF p.16, s.16.1",
+     "supports": "solar parks of at least 25 MW (about 40-51 ha at 4-5 acres per MW)"
+    }
+   ],
+   "accessed": "2026-12-04"
+  }
+ ],
+ "substations": {
+  "n_osm": 501,
+  "n_used": 474,
+  "n_kv_tagged": 220,
+  "n_kv_33_or_less": 4,
+  "excluded_types": [
+   "traction",
+   "industrial"
+  ],
+  "columns": [
+   "lat",
+   "lon",
+   "kv",
+   "name",
+   "substation"
+  ],
+  "rows": [
+   [
+    22.22811,
+    84.92585,
+    null,
+    "",
+    "minor_distribution"
+   ],
+   [
+    20.04308,
+    86.11785,
+    11.0,
+    "Jogeswarpur Electric Substation",
+    "minor_distribution"
+   ],
+   [
+    21.4972,
+    86.93152,
+    33.0,
+    "33/11KV Sub-Station(Under IPDS) Kali Mandir",
+    ""
+   ],
+   [
+    20.46921,
+    85.85199,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.48384,
+    85.85774,
+    null,
+    "",
+    ""
+   ],
+   [
+    22.21947,
+    84.85093,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    22.23652,
+    84.8969,
+    400.0,
+    "Rourkela",
+    ""
+   ],
+   [
+    22.24992,
+    84.82481,
+    132.0,
+    "Chhend",
+    ""
+   ],
+   [
+    22.21506,
+    84.82151,
+    220.0,
+    "Tarkera",
+    ""
+   ],
+   [
+    22.21763,
+    84.85424,
+    null,
+    "",
+    ""
+   ],
+   [
+    22.22345,
+    84.8804,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    22.20614,
+    84.84348,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    22.2044,
+    84.87798,
+    220.0,
+    "RSP",
+    ""
+   ],
+   [
+    22.2206,
+    84.85094,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.35349,
+    83.91563,
+    132.0,
+    "Chiplima Power Grid",
+    "distribution"
+   ],
+   [
+    21.49763,
+    83.99546,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    21.52868,
+    83.90847,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.52836,
+    83.90493,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.53108,
+    83.90371,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.5314,
+    83.90437,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.53126,
+    83.90615,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.46611,
+    83.89533,
+    220.0,
+    "Katapalli",
+    ""
+   ],
+   [
+    21.5312,
+    83.9079,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.53049,
+    83.90682,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.27608,
+    84.9933,
+    220.0,
+    "Rengali (O)",
+    ""
+   ],
+   [
+    21.27812,
+    84.98898,
+    400.0,
+    "Rengali (PG)",
+    ""
+   ],
+   [
+    21.27235,
+    85.03751,
+    220.0,
+    "Rengali (PS)",
+    ""
+   ],
+   [
+    21.09646,
+    85.06812,
+    400.0,
+    "Talcher",
+    ""
+   ],
+   [
+    21.20328,
+    85.31796,
+    null,
+    "Talcher - Kolar HVDC Electrode",
+    ""
+   ],
+   [
+    21.09914,
+    85.06321,
+    500.0,
+    "HVDC Talcher Converter Station",
+    "converter"
+   ],
+   [
+    19.39171,
+    84.55232,
+    132.0,
+    "Digapahandi",
+    ""
+   ],
+   [
+    20.27895,
+    85.70775,
+    400.0,
+    "Mendhasal",
+    ""
+   ],
+   [
+    21.07982,
+    85.12967,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.84982,
+    85.09005,
+    132.0,
+    "Anugul",
+    ""
+   ],
+   [
+    20.90967,
+    85.20679,
+    220.0,
+    "Talcher Thermal Power Station",
+    ""
+   ],
+   [
+    20.82932,
+    85.1546,
+    220.0,
+    "",
+    ""
+   ],
+   [
+    20.11032,
+    85.14259,
+    220.0,
+    "Nayagarh",
+    "transmission"
+   ],
+   [
+    20.7944,
+    85.25591,
+    220.0,
+    "Bhusan Steel",
+    ""
+   ],
+   [
+    21.07921,
+    85.12959,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.83244,
+    85.15489,
+    220.0,
+    "",
+    ""
+   ],
+   [
+    20.80677,
+    85.28794,
+    132.0,
+    "NBVL",
+    ""
+   ],
+   [
+    20.79309,
+    85.25547,
+    null,
+    "Bhusan Steel",
+    ""
+   ],
+   [
+    20.85916,
+    85.10041,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.8099,
+    85.28943,
+    132.0,
+    "NBVL",
+    ""
+   ],
+   [
+    20.9119,
+    85.16186,
+    132.0,
+    "FCI",
+    ""
+   ],
+   [
+    20.85229,
+    85.18776,
+    220.0,
+    "NALCO",
+    ""
+   ],
+   [
+    20.92908,
+    85.12609,
+    132.0,
+    "Nandira",
+    ""
+   ],
+   [
+    20.82421,
+    85.2529,
+    400.0,
+    "Meramundali",
+    ""
+   ],
+   [
+    20.18214,
+    85.60901,
+    132.0,
+    "Khurda",
+    "transmission"
+   ],
+   [
+    20.80467,
+    85.25456,
+    220.0,
+    "Tata Steel",
+    ""
+   ],
+   [
+    20.35542,
+    85.81138,
+    220.0,
+    "Chandaka",
+    "transmission"
+   ],
+   [
+    20.51346,
+    85.72166,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    19.86693,
+    84.58259,
+    220.0,
+    "Bhanjanagar",
+    ""
+   ],
+   [
+    20.43775,
+    85.91504,
+    220.0,
+    "Cuttack",
+    "transmission"
+   ],
+   [
+    20.5228,
+    85.91775,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    20.49374,
+    85.91603,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    20.47125,
+    85.8461,
+    220.0,
+    "CDA Bidansi Substation",
+    "transmission"
+   ],
+   [
+    20.56784,
+    85.74373,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    20.22944,
+    85.77945,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    20.32372,
+    85.83176,
+    132.0,
+    "Mancheswar",
+    "transmission"
+   ],
+   [
+    20.53064,
+    85.90517,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.53139,
+    85.90699,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    20.62886,
+    86.00354,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    20.29274,
+    85.94961,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    20.4734,
+    85.75162,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    20.50792,
+    86.10351,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    20.69285,
+    85.55401,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    20.7709,
+    85.339,
+    null,
+    "",
+    ""
+   ],
+   [
+    19.01612,
+    82.41845,
+    132.0,
+    "Ch. Kusumi",
+    ""
+   ],
+   [
+    21.69445,
+    83.86037,
+    220.0,
+    "IB Valley TPS",
+    "generation"
+   ],
+   [
+    22.21936,
+    84.85351,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    22.20687,
+    84.55257,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    22.31496,
+    84.76674,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    22.20612,
+    84.59282,
+    null,
+    "",
+    ""
+   ],
+   [
+    22.30726,
+    84.7662,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    22.20623,
+    84.59077,
+    132.0,
+    "Rajgangapur",
+    ""
+   ],
+   [
+    22.31673,
+    84.77148,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    21.83969,
+    83.92974,
+    132.0,
+    "Brajaraj Nagar",
+    ""
+   ],
+   [
+    21.86527,
+    83.9685,
+    220.0,
+    "Budipadar 220/132kV SS",
+    ""
+   ],
+   [
+    21.84808,
+    83.99861,
+    null,
+    "",
+    ""
+   ],
+   [
+    22.0521,
+    84.29328,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.89413,
+    84.09788,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.73966,
+    84.0582,
+    220.0,
+    "",
+    ""
+   ],
+   [
+    21.86094,
+    83.96959,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    21.73938,
+    84.05592,
+    220.0,
+    "",
+    ""
+   ],
+   [
+    21.82473,
+    83.99528,
+    220.0,
+    "",
+    ""
+   ],
+   [
+    21.78907,
+    83.99444,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    21.78657,
+    83.86254,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    21.84885,
+    83.9976,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.71227,
+    84.0341,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    21.84769,
+    83.98263,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    21.8196,
+    84.04354,
+    400.0,
+    "Sterlite CPP",
+    "generation"
+   ],
+   [
+    22.02215,
+    85.42605,
+    null,
+    "",
+    ""
+   ],
+   [
+    22.05391,
+    85.46319,
+    null,
+    "",
+    ""
+   ],
+   [
+    22.1597,
+    85.40221,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.53884,
+    84.95222,
+    220.0,
+    "Barkote",
+    ""
+   ],
+   [
+    22.02128,
+    85.42529,
+    220.0,
+    "Joda",
+    ""
+   ],
+   [
+    20.92233,
+    84.99518,
+    400.0,
+    "Monnet TPP",
+    "generation"
+   ],
+   [
+    20.80326,
+    85.30319,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    20.8039,
+    85.29274,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    20.80476,
+    85.29367,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.79523,
+    85.29176,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    20.76911,
+    85.32835,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.88651,
+    85.21721,
+    132.0,
+    "Chainpal",
+    ""
+   ],
+   [
+    20.82133,
+    85.28158,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    20.71021,
+    83.4618,
+    132.0,
+    "Balangir",
+    "distribution"
+   ],
+   [
+    20.73253,
+    83.47261,
+    220.0,
+    "Balangir new",
+    "transmission"
+   ],
+   [
+    20.91774,
+    84.78169,
+    132.0,
+    "Boinda",
+    ""
+   ],
+   [
+    21.06419,
+    84.33582,
+    132.0,
+    "Rairakhol",
+    ""
+   ],
+   [
+    20.84429,
+    83.88945,
+    132.0,
+    "Sonepur",
+    "distribution"
+   ],
+   [
+    21.53141,
+    83.9114,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.35245,
+    83.63831,
+    132.0,
+    "Bargarh",
+    "distribution"
+   ],
+   [
+    21.17003,
+    83.5803,
+    132.0,
+    "Barpali",
+    ""
+   ],
+   [
+    21.36697,
+    83.61644,
+    132.0,
+    "ACC Cement",
+    ""
+   ],
+   [
+    20.40831,
+    83.32341,
+    132.0,
+    "Saintala",
+    ""
+   ],
+   [
+    22.08716,
+    85.47075,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.02715,
+    86.00641,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    20.44902,
+    85.45941,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    20.49032,
+    84.21896,
+    132.0,
+    "Phulabani",
+    ""
+   ],
+   [
+    19.82262,
+    85.85397,
+    132.0,
+    "Puri",
+    ""
+   ],
+   [
+    20.10127,
+    85.63473,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    19.60793,
+    84.702,
+    132.0,
+    "Aska",
+    ""
+   ],
+   [
+    19.69463,
+    85.17709,
+    132.0,
+    "Balugaon",
+    ""
+   ],
+   [
+    19.32898,
+    84.76512,
+    132.0,
+    "Brahmapur",
+    ""
+   ],
+   [
+    19.32901,
+    84.86174,
+    220.0,
+    "Narendrapur",
+    ""
+   ],
+   [
+    19.35276,
+    84.97067,
+    132.0,
+    "Chatrapur",
+    ""
+   ],
+   [
+    20.31636,
+    86.64738,
+    null,
+    "",
+    ""
+   ],
+   [
+    19.32507,
+    84.86402,
+    132.0,
+    "Jagannathpur",
+    ""
+   ],
+   [
+    19.79828,
+    85.24604,
+    132.0,
+    "Solari",
+    ""
+   ],
+   [
+    19.30841,
+    84.95803,
+    132.0,
+    "IRE",
+    ""
+   ],
+   [
+    19.42516,
+    82.85578,
+    400.0,
+    "Indravati",
+    "transmission"
+   ],
+   [
+    19.25258,
+    83.40988,
+    132.0,
+    "Jay Kay Paper",
+    ""
+   ],
+   [
+    19.88304,
+    82.93773,
+    null,
+    "Junagarh",
+    ""
+   ],
+   [
+    19.44891,
+    84.25476,
+    132.0,
+    "Mohana",
+    ""
+   ],
+   [
+    19.4492,
+    82.84162,
+    400.0,
+    "Mukhiguda",
+    ""
+   ],
+   [
+    19.17496,
+    83.39353,
+    132.0,
+    "Rayagada",
+    ""
+   ],
+   [
+    19.3313,
+    83.43845,
+    220.0,
+    "Therubali",
+    "transmission"
+   ],
+   [
+    19.71148,
+    83.41718,
+    132.0,
+    "Vedanta Aluminium",
+    "distribution"
+   ],
+   [
+    19.38145,
+    85.05329,
+    132.0,
+    "Ganjam",
+    ""
+   ],
+   [
+    19.27397,
+    83.86212,
+    132.0,
+    "Akhusingh",
+    ""
+   ],
+   [
+    19.54055,
+    85.09688,
+    132.0,
+    "Rambha",
+    ""
+   ],
+   [
+    19.33426,
+    83.43245,
+    132.0,
+    "IMFA",
+    "distribution"
+   ],
+   [
+    18.77202,
+    82.91202,
+    132.0,
+    "Damanjodi",
+    ""
+   ],
+   [
+    18.91572,
+    82.5103,
+    400.0,
+    "FSC Jeypore",
+    "compensation"
+   ],
+   [
+    18.74022,
+    82.82422,
+    132.0,
+    "HAL",
+    ""
+   ],
+   [
+    18.85664,
+    82.55129,
+    220.0,
+    "Jaynagar",
+    ""
+   ],
+   [
+    18.91133,
+    82.51146,
+    400.0,
+    "Jeypore PG",
+    ""
+   ],
+   [
+    18.50867,
+    82.44215,
+    132.0,
+    "Machkund",
+    "generation"
+   ],
+   [
+    18.74599,
+    82.1364,
+    132.0,
+    "Middle Kolab Project",
+    ""
+   ],
+   [
+    18.74652,
+    82.13634,
+    132.0,
+    "Meenakshi",
+    ""
+   ],
+   [
+    18.74126,
+    82.82584,
+    132.0,
+    "Sunabeda",
+    ""
+   ],
+   [
+    19.29198,
+    82.71326,
+    132.0,
+    "Tentulikhunti",
+    ""
+   ],
+   [
+    18.83382,
+    82.59353,
+    220.0,
+    "Upper Kolab",
+    "generation"
+   ],
+   [
+    18.8384,
+    82.69771,
+    132.0,
+    "Manbar",
+    ""
+   ],
+   [
+    18.87305,
+    82.56297,
+    null,
+    "",
+    ""
+   ],
+   [
+    18.56598,
+    82.66832,
+    132.0,
+    "Machhkund Road",
+    ""
+   ],
+   [
+    18.95221,
+    82.63563,
+    132.0,
+    "Maliguda",
+    ""
+   ],
+   [
+    18.40127,
+    82.69074,
+    132.0,
+    "Padwa",
+    ""
+   ],
+   [
+    18.89828,
+    82.54974,
+    132.0,
+    "Jeypore Traction",
+    ""
+   ],
+   [
+    21.19054,
+    86.12684,
+    null,
+    "Anandpur",
+    ""
+   ],
+   [
+    20.69308,
+    86.14001,
+    null,
+    "Chandikhol",
+    ""
+   ],
+   [
+    20.26,
+    86.1576,
+    132.0,
+    "Jagarsingpur",
+    ""
+   ],
+   [
+    20.842,
+    86.31561,
+    null,
+    "Jaijpur Town",
+    ""
+   ],
+   [
+    20.96191,
+    86.10819,
+    132.0,
+    "132/33kV Jaipur Road",
+    ""
+   ],
+   [
+    20.94489,
+    85.54884,
+    132.0,
+    "Kamakhyanagar",
+    ""
+   ],
+   [
+    20.51602,
+    86.37611,
+    132.0,
+    "132/33 kV Substation Kendrapara (OPTCL)",
+    "transmission"
+   ],
+   [
+    20.57828,
+    86.54588,
+    132.0,
+    "132/33 kV  Pattamundai",
+    "transmission"
+   ],
+   [
+    20.93934,
+    86.06306,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.97224,
+    85.98839,
+    220.0,
+    "220/132kV Duburi (Old)",
+    "transmission"
+   ],
+   [
+    20.97286,
+    86.04179,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.0021,
+    86.01532,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.12067,
+    85.92315,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    20.93565,
+    86.03793,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.91397,
+    86.06261,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.92337,
+    86.0116,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.02035,
+    85.73218,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    20.9392,
+    86.0086,
+    400.0,
+    "400/220kV Substation Duburi (New)",
+    "transmission"
+   ],
+   [
+    20.95589,
+    86.04669,
+    220.0,
+    "Jindal Steel CCP",
+    "generation"
+   ],
+   [
+    20.30634,
+    86.60598,
+    220.0,
+    "Paradeep",
+    "transmission"
+   ],
+   [
+    20.3063,
+    86.26268,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.31252,
+    86.66269,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.04371,
+    86.48451,
+    220.0,
+    "Bhadrak",
+    "transmission"
+   ],
+   [
+    21.29644,
+    86.6689,
+    null,
+    "Soro",
+    ""
+   ],
+   [
+    20.81711,
+    86.96156,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.08759,
+    86.51539,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.9881,
+    86.6974,
+    400.0,
+    "Baripada",
+    ""
+   ],
+   [
+    21.9281,
+    86.75695,
+    132.0,
+    "Baripada",
+    ""
+   ],
+   [
+    21.78894,
+    85.98655,
+    132.0,
+    "Karanja",
+    ""
+   ],
+   [
+    21.80779,
+    85.56977,
+    132.0,
+    "Palasponga",
+    ""
+   ],
+   [
+    22.25327,
+    86.19594,
+    132.0,
+    "Rairangpur",
+    ""
+   ],
+   [
+    18.20934,
+    82.0602,
+    220.0,
+    "Balimela",
+    ""
+   ],
+   [
+    18.21175,
+    82.06017,
+    220.0,
+    "Balimela",
+    ""
+   ],
+   [
+    21.78848,
+    84.05686,
+    220.0,
+    "Vedanta CPP Power Station Substation",
+    ""
+   ],
+   [
+    22.01508,
+    83.77104,
+    null,
+    "",
+    ""
+   ],
+   [
+    22.20249,
+    84.86775,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    20.7342,
+    85.15326,
+    765.0,
+    "ଅନୁଗୁଳ 765 କେଭି ଉପକେନ୍ଦ୍ର",
+    "transmission"
+   ],
+   [
+    20.4294,
+    85.17109,
+    33.0,
+    "Khandabarani 33/11 KV Sub Station CESU",
+    ""
+   ],
+   [
+    21.658,
+    83.92294,
+    400.0,
+    "Ind Bharath TPP",
+    "generation"
+   ],
+   [
+    21.52996,
+    83.90996,
+    220.0,
+    "Hirakud CCP",
+    "generation"
+   ],
+   [
+    21.52397,
+    83.90031,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.52708,
+    83.90309,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.52493,
+    83.89902,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.81027,
+    84.04408,
+    220.0,
+    "",
+    ""
+   ],
+   [
+    21.79871,
+    84.32009,
+    null,
+    "",
+    ""
+   ],
+   [
+    22.09373,
+    83.98233,
+    765.0,
+    "ସୁନ୍ଦରଗଡ଼ 765 କେଭି ଉପକେନ୍ଦ୍ର",
+    "transmission"
+   ],
+   [
+    20.87396,
+    85.26724,
+    400.0,
+    "Kamalanga Thermal Power Plant",
+    "generation"
+   ],
+   [
+    20.88926,
+    84.98557,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.79664,
+    85.29399,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    22.09436,
+    84.03434,
+    132.0,
+    "Sundargarh 132kV SS",
+    ""
+   ],
+   [
+    21.12372,
+    84.98436,
+    400.0,
+    "JITPL Angul",
+    "generation"
+   ],
+   [
+    20.25764,
+    86.59065,
+    null,
+    "",
+    ""
+   ],
+   [
+    19.92674,
+    83.14994,
+    132.0,
+    "Bhawanipatna",
+    ""
+   ],
+   [
+    20.17407,
+    83.22065,
+    220.0,
+    "Kesinga",
+    "distribution"
+   ],
+   [
+    21.49978,
+    86.8567,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.79804,
+    87.22235,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    21.48884,
+    86.90894,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.53059,
+    86.83548,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.68748,
+    87.07457,
+    132.0,
+    "Basta",
+    ""
+   ],
+   [
+    21.49006,
+    86.88062,
+    null,
+    "Birla Tyres",
+    ""
+   ],
+   [
+    21.53086,
+    86.82803,
+    null,
+    "Emami Paper",
+    ""
+   ],
+   [
+    21.79827,
+    87.23995,
+    132.0,
+    "Jaleswar",
+    ""
+   ],
+   [
+    19.43984,
+    82.41021,
+    132.0,
+    "Dabugaon",
+    ""
+   ],
+   [
+    20.74124,
+    83.49253,
+    400.0,
+    "Balangir Powergrid",
+    "transmission"
+   ],
+   [
+    20.31675,
+    82.75377,
+    132.0,
+    "Khariar",
+    "transmission"
+   ],
+   [
+    21.87544,
+    84.90863,
+    220.0,
+    "Bonai",
+    ""
+   ],
+   [
+    20.96412,
+    86.00823,
+    400.0,
+    "",
+    ""
+   ],
+   [
+    20.96188,
+    85.90972,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.0945,
+    85.05612,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.96828,
+    83.89151,
+    765.0,
+    "ଦର୍ଲିପାଲି 765 କେଭି ଷ୍ଟେପ୍-ଅପ୍ ଉପକେନ୍ଦ୍ର",
+    "generation"
+   ],
+   [
+    21.80081,
+    83.86362,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    21.68271,
+    84.04018,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    21.69409,
+    83.86415,
+    400.0,
+    "IB Valley TPS",
+    "generation"
+   ],
+   [
+    22.24055,
+    84.81714,
+    null,
+    "",
+    "distribution"
+   ],
+   [
+    21.73473,
+    84.01363,
+    400.0,
+    "Lapanga",
+    "transmission"
+   ],
+   [
+    20.135,
+    85.48891,
+    null,
+    "",
+    "distribution"
+   ],
+   [
+    20.18869,
+    85.62287,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.50961,
+    86.89001,
+    220.0,
+    "Balasore",
+    "transmission"
+   ],
+   [
+    22.20156,
+    84.86851,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    20.09128,
+    85.6678,
+    400.0,
+    "Pandiabili",
+    "transmission"
+   ],
+   [
+    20.15481,
+    85.66033,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    19.84012,
+    85.87447,
+    220.0,
+    "Samangara",
+    "transmission"
+   ],
+   [
+    21.02035,
+    85.73222,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.03848,
+    85.97678,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    20.19409,
+    85.52838,
+    220.0,
+    "Atri",
+    "transmission"
+   ],
+   [
+    19.19288,
+    83.03011,
+    220.0,
+    "Utkal Alumina",
+    ""
+   ],
+   [
+    18.99384,
+    83.11401,
+    220.0,
+    "Laxmipur",
+    ""
+   ],
+   [
+    20.9935,
+    83.07839,
+    132.0,
+    "Padampur",
+    ""
+   ],
+   [
+    20.70628,
+    83.15622,
+    132.0,
+    "Patnagarh",
+    ""
+   ],
+   [
+    20.83905,
+    82.54185,
+    132.0,
+    "Nuapara",
+    ""
+   ],
+   [
+    20.18628,
+    83.22776,
+    null,
+    "Kesinga Traction",
+    ""
+   ],
+   [
+    20.12467,
+    83.22409,
+    132.0,
+    "Vento Solar",
+    "transmission"
+   ],
+   [
+    18.79116,
+    84.08578,
+    132.0,
+    "Parlakhemundi",
+    ""
+   ],
+   [
+    20.35868,
+    85.51677,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    19.3508,
+    84.98597,
+    null,
+    "",
+    "distribution"
+   ],
+   [
+    20.92138,
+    86.03125,
+    220.0,
+    "",
+    ""
+   ],
+   [
+    20.478,
+    85.74959,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    21.84248,
+    83.98236,
+    132.0,
+    "",
+    ""
+   ],
+   [
+    20.52743,
+    83.46651,
+    132.0,
+    "Vento Solar",
+    ""
+   ],
+   [
+    20.49676,
+    83.47648,
+    132.0,
+    "Tusura",
+    ""
+   ],
+   [
+    20.55013,
+    83.4295,
+    132.0,
+    "Deogaon Road",
+    ""
+   ],
+   [
+    20.98658,
+    83.08055,
+    132.0,
+    "Dakshin Odisha Solar",
+    ""
+   ],
+   [
+    20.47743,
+    82.89943,
+    132.0,
+    "Kantabanji Traction",
+    ""
+   ],
+   [
+    20.48673,
+    82.93004,
+    132.0,
+    "Kantabanji",
+    ""
+   ],
+   [
+    19.66427,
+    82.16022,
+    132.0,
+    "Umerkote",
+    ""
+   ],
+   [
+    18.33729,
+    81.94217,
+    220.0,
+    "Malkangiri",
+    ""
+   ],
+   [
+    18.5523,
+    82.9587,
+    132.0,
+    "Patangi",
+    ""
+   ],
+   [
+    18.77939,
+    82.91367,
+    220.0,
+    "",
+    ""
+   ],
+   [
+    19.18346,
+    83.40816,
+    132.0,
+    "Rayagada Traction",
+    ""
+   ],
+   [
+    19.17368,
+    84.24755,
+    132.0,
+    "R. Udaygiri",
+    ""
+   ],
+   [
+    19.65751,
+    84.68724,
+    220.0,
+    "Aska-B",
+    ""
+   ],
+   [
+    19.17086,
+    84.55406,
+    132.0,
+    "Chikiti",
+    ""
+   ],
+   [
+    21.41768,
+    83.86114,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.07463,
+    83.02756,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.3947,
+    83.51823,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.16866,
+    83.55122,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.3711,
+    83.73508,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.45302,
+    83.56797,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.10589,
+    82.71828,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.2446,
+    83.49731,
+    null,
+    "",
+    ""
+   ],
+   [
+    18.19148,
+    81.54709,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.77903,
+    83.80435,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.88765,
+    84.07358,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.23651,
+    85.6924,
+    220.0,
+    "Infocity",
+    "transmission"
+   ],
+   [
+    20.76997,
+    84.31416,
+    132.0,
+    "Boudh",
+    "transmission"
+   ],
+   [
+    22.10291,
+    85.32599,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.60404,
+    85.65591,
+    400.0,
+    "Keonjhar",
+    "transmission"
+   ],
+   [
+    20.83073,
+    85.24816,
+    400.0,
+    "Meramundali B",
+    "transmission"
+   ],
+   [
+    20.19656,
+    85.87569,
+    220.0,
+    "Pratapsasan",
+    ""
+   ],
+   [
+    20.86439,
+    84.36579,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.29512,
+    85.84818,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.2877,
+    86.59162,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.56683,
+    85.78347,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.5663,
+    85.78355,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.56979,
+    86.68934,
+    null,
+    "",
+    ""
+   ],
+   [
+    18.08355,
+    81.75345,
+    220.0,
+    "Kalimela",
+    "transmission"
+   ],
+   [
+    21.52966,
+    86.65052,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.48312,
+    85.86043,
+    null,
+    "Kalinga Grid Substation",
+    ""
+   ],
+   [
+    18.61412,
+    82.31824,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.97988,
+    83.98428,
+    33.0,
+    "Gultha Electric Sub Station",
+    "minor_distribution"
+   ],
+   [
+    21.97975,
+    83.98432,
+    110.0,
+    "Gultha Sub Station",
+    "minor_distribution"
+   ],
+   [
+    19.11675,
+    82.46327,
+    null,
+    "",
+    ""
+   ],
+   [
+    18.95808,
+    84.22044,
+    null,
+    "",
+    ""
+   ],
+   [
+    19.1406,
+    83.41355,
+    null,
+    "",
+    ""
+   ],
+   [
+    18.69471,
+    82.4256,
+    null,
+    "",
+    ""
+   ],
+   [
+    18.98039,
+    82.60714,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.20175,
+    86.36363,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.34929,
+    86.72347,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.29566,
+    86.61403,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.10215,
+    86.62208,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.43108,
+    86.84551,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.20321,
+    86.64529,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.33085,
+    86.50805,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.28978,
+    86.54833,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.18711,
+    86.78352,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.18377,
+    86.52692,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.09853,
+    86.54209,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.18691,
+    86.6092,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.63605,
+    86.70561,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.50932,
+    86.90392,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.48084,
+    86.92323,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.55312,
+    86.85868,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.56126,
+    86.4943,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.61985,
+    87.18325,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.94231,
+    85.68368,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.69119,
+    87.42699,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.63624,
+    87.44744,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.38491,
+    85.41091,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.67174,
+    85.30251,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.60274,
+    85.50669,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.73751,
+    84.87414,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.66522,
+    85.61153,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.44457,
+    84.6823,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.20305,
+    85.25806,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.22142,
+    86.47943,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.26409,
+    86.41218,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.23383,
+    86.31406,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.27734,
+    86.45151,
+    null,
+    "",
+    ""
+   ],
+   [
+    19.63891,
+    85.17684,
+    null,
+    "",
+    ""
+   ],
+   [
+    19.49315,
+    84.69643,
+    null,
+    "",
+    ""
+   ],
+   [
+    19.56793,
+    85.07548,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.27309,
+    85.23684,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.17771,
+    85.11023,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.29396,
+    85.73199,
+    null,
+    "",
+    ""
+   ],
+   [
+    19.71605,
+    85.51558,
+    null,
+    "",
+    ""
+   ],
+   [
+    19.85072,
+    85.75497,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.03116,
+    85.70075,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.28808,
+    84.47218,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.08414,
+    86.28493,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.25968,
+    86.39156,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.22585,
+    86.34725,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.10914,
+    86.11828,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.14773,
+    86.41967,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.2814,
+    86.29785,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.1688,
+    86.17978,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.13244,
+    86.0581,
+    null,
+    "",
+    ""
+   ],
+   [
+    19.93975,
+    86.00862,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.21608,
+    85.85656,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.28718,
+    85.93515,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.15359,
+    85.90822,
+    null,
+    "",
+    ""
+   ],
+   [
+    19.97033,
+    86.0258,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.26036,
+    86.35618,
+    null,
+    "",
+    ""
+   ],
+   [
+    19.96772,
+    86.27329,
+    null,
+    "",
+    ""
+   ],
+   [
+    19.94091,
+    86.18427,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.27136,
+    85.87479,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.21354,
+    86.13445,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.04537,
+    85.83671,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.30544,
+    85.84789,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.41194,
+    86.28841,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.72703,
+    86.23718,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.56903,
+    85.90774,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.47495,
+    86.24742,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.41967,
+    85.88104,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.44505,
+    85.94493,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.45352,
+    86.29146,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.48899,
+    85.8129,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.46019,
+    86.02376,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.45923,
+    86.50354,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.4777,
+    86.64578,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.94954,
+    86.57712,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.84277,
+    86.76201,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.80247,
+    86.5619,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.76231,
+    86.19451,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.93168,
+    86.44848,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.83271,
+    86.44215,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.91225,
+    86.22736,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.91965,
+    86.44276,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.86845,
+    86.12678,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.7696,
+    86.45598,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.05107,
+    86.11759,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.8431,
+    86.1421,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.06637,
+    86.4744,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.07588,
+    86.28197,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.88321,
+    85.90231,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.7774,
+    85.80398,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.45216,
+    85.07842,
+    220.0,
+    "Narsinghapur",
+    "transmission"
+   ],
+   [
+    20.6275,
+    85.23181,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.94027,
+    85.2194,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.39592,
+    84.6075,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.78565,
+    85.72181,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.83473,
+    85.14554,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.35845,
+    82.85803,
+    null,
+    "",
+    ""
+   ],
+   [
+    19.84777,
+    83.14504,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.34165,
+    82.70972,
+    null,
+    "",
+    ""
+   ],
+   [
+    22.29731,
+    84.95176,
+    null,
+    "",
+    ""
+   ],
+   [
+    22.26628,
+    84.91523,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.32466,
+    84.04238,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.83216,
+    83.68164,
+    null,
+    "",
+    ""
+   ],
+   [
+    19.74672,
+    82.68972,
+    null,
+    "",
+    ""
+   ],
+   [
+    19.98487,
+    82.81751,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.55241,
+    83.37752,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.70966,
+    83.51125,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.86304,
+    83.51157,
+    null,
+    "",
+    ""
+   ],
+   [
+    19.91072,
+    83.1257,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.24459,
+    84.13618,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.47592,
+    83.96277,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.18378,
+    83.84831,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.10087,
+    83.55826,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.7038,
+    83.91083,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.19675,
+    83.28677,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.30829,
+    83.76359,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.41309,
+    84.04118,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.12926,
+    83.84011,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.26681,
+    83.79101,
+    null,
+    "",
+    ""
+   ],
+   [
+    22.04478,
+    83.62788,
+    null,
+    "",
+    ""
+   ],
+   [
+    22.15414,
+    84.19818,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.98857,
+    84.03508,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.89101,
+    84.02957,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.83094,
+    84.02382,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.33242,
+    85.77165,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.24575,
+    85.78894,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.57866,
+    86.17438,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.60892,
+    86.40148,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.52391,
+    86.15146,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.47045,
+    85.91105,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.4474,
+    85.78156,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.42139,
+    86.59539,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.06975,
+    85.58474,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.52899,
+    85.72701,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.56707,
+    85.70003,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.94145,
+    85.09035,
+    null,
+    "",
+    ""
+   ],
+   [
+    18.48316,
+    81.91166,
+    null,
+    "",
+    ""
+   ],
+   [
+    18.55453,
+    82.96404,
+    null,
+    "",
+    ""
+   ],
+   [
+    18.7905,
+    84.08336,
+    null,
+    "",
+    ""
+   ],
+   [
+    19.09398,
+    84.28217,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.69975,
+    83.16501,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.75372,
+    83.14667,
+    null,
+    "",
+    ""
+   ],
+   [
+    19.93198,
+    83.15489,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.38314,
+    83.0056,
+    null,
+    "",
+    ""
+   ],
+   [
+    19.56229,
+    82.39964,
+    null,
+    "",
+    ""
+   ],
+   [
+    19.551,
+    82.93055,
+    null,
+    "",
+    ""
+   ],
+   [
+    19.86782,
+    85.66174,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.11326,
+    86.01615,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.35339,
+    85.8413,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.25767,
+    85.7928,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.92883,
+    86.74485,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.71032,
+    86.43784,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.02845,
+    86.53557,
+    null,
+    "",
+    ""
+   ],
+   [
+    20.87297,
+    86.56173,
+    null,
+    "",
+    ""
+   ],
+   [
+    19.30713,
+    82.34386,
+    null,
+    "",
+    ""
+   ],
+   [
+    19.42333,
+    82.78585,
+    null,
+    "",
+    ""
+   ],
+   [
+    19.22856,
+    82.66724,
+    null,
+    "",
+    ""
+   ],
+   [
+    19.38663,
+    82.98289,
+    220.0,
+    "Kasipur",
+    "transmission"
+   ],
+   [
+    19.59667,
+    83.87355,
+    null,
+    "",
+    ""
+   ],
+   [
+    18.57374,
+    82.26678,
+    null,
+    "",
+    ""
+   ],
+   [
+    21.58439,
+    87.2374,
+    null,
+    "",
+    ""
+   ],
+   [
+    19.47969,
+    84.88727,
+    null,
+    "Purushottampur power substation",
+    ""
+   ],
+   [
+    21.72438,
+    85.73037,
+    220.0,
+    "Turumunga",
+    "transmission"
+   ],
+   [
+    21.51695,
+    84.77158,
+    220.0,
+    "Deogarh",
+    "transmission"
+   ],
+   [
+    22.06459,
+    84.30418,
+    220.0,
+    "Bamra",
+    "transmission"
+   ],
+   [
+    20.31605,
+    85.70858,
+    220.0,
+    "Kantabada",
+    "transmission"
+   ],
+   [
+    19.54147,
+    82.79892,
+    220.0,
+    "Jaipatna",
+    "transmission"
+   ],
+   [
+    22.02859,
+    83.86076,
+    220.0,
+    "Lephripada",
+    "transmission"
+   ],
+   [
+    22.29839,
+    84.77681,
+    220.0,
+    "Kaurmunda",
+    "transmission"
+   ],
+   [
+    21.21497,
+    83.88754,
+    null,
+    "",
+    ""
+   ]
+  ]
+ }
+}
