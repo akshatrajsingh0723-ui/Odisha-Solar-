@@ -30,10 +30,12 @@ class Params:
     performance_ratio: float = 0.75  # system losses (temperature, inverter, soiling, wiring)
     # Adoption basis
     adoption_basis: str = "tracker"  # "tracker" (latest, third-party) or "official" (shares scaled to official state total)
-    # Priority weights (normalised internally)
-    w_untapped: float = 0.5
-    w_low_penetration: float = 0.3
-    w_backlog: float = 0.2
+    # Priority weights (normalised internally). Defaults favour size-adjusted adoption signals so the ranking
+    # is not just "biggest district first"; untapped MW keeps a smaller, deliberate scale term.
+    w_gap: float = 0.35              # fewer installs than expected from building stock
+    w_low_penetration: float = 0.30  # small share of potential installed
+    w_low_conversion: float = 0.15   # applications not turning into installs (pipeline problem)
+    w_untapped: float = 0.20         # absolute untapped MW (scale)
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -150,13 +152,14 @@ def compute(data: dict, p: Params) -> tuple[pd.DataFrame, dict]:
         df.loc[~ok, "expected_installs"] = np.exp(fit["intercept"] + fit["slope"] * np.log(df.loc[~ok, "candidates"].clip(lower=1)))
     df["adoption_gap_pct"] = (df["installs"] / df["expected_installs"] - 1) * 100
 
-    # Priority score: weighted percentile ranks (0-100)
-    w = np.array([p.w_untapped, p.w_low_penetration, p.w_backlog], dtype=float)
-    w = w / w.sum() if w.sum() > 0 else np.array([1 / 3] * 3)
+    # Priority score: weighted percentile ranks (0-100). Three size-adjusted terms + one scale term.
+    w = np.array([p.w_gap, p.w_low_penetration, p.w_low_conversion, p.w_untapped], dtype=float)
+    w = w / w.sum() if w.sum() > 0 else np.full(4, 0.25)
     df["priority_score"] = 100 * (
-        w[0] * _pct_rank(df["untapped_mw"])
+        w[0] * _pct_rank(df["adoption_gap_pct"], ascending=False)
         + w[1] * _pct_rank(df["penetration_pct"], ascending=False)
-        + w[2] * _pct_rank(df["pending"])
+        + w[2] * _pct_rank(df["conversion_pct"], ascending=False)
+        + w[3] * _pct_rank(df["untapped_mw"])
     )
     df["priority_rank"] = df["priority_score"].rank(ascending=False, method="first").astype(int)
     df["priority_tier"] = pd.cut(df["priority_rank"], [0, 10, 20, 10_000], labels=["High", "Medium", "Low"]).astype(str)
@@ -168,6 +171,7 @@ def compute(data: dict, p: Params) -> tuple[pd.DataFrame, dict]:
     naive_top10 = set(df.nlargest(10, "candidates")["district"])
     ours_top10 = set(df.nsmallest(10, "priority_rank")["district"])
     spearman = df["candidates"].rank().corr(df["installs"].rank())
+    score_vs_size = df["candidates"].rank().corr(df["priority_score"].rank())
     summary = {
         "candidates": int(df["candidates"].sum()),
         "all_footprints": int(df["all_footprints"].sum()),
@@ -181,6 +185,7 @@ def compute(data: dict, p: Params) -> tuple[pd.DataFrame, dict]:
         "fit": fit,
         "spearman_buildings_vs_installs": float(spearman),
         "top10_overlap_with_naive": len(naive_top10 & ours_top10),
+        "spearman_score_vs_buildings": float(score_vs_size),
         "coverage_flagged": df.loc[df["coverage_flag"], "district"].tolist(),
         "scale": scale,
     }

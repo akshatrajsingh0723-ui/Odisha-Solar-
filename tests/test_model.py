@@ -61,10 +61,16 @@ def test_scores_and_tiers(base):
 
 
 def test_zero_weights_do_not_crash(data):
-    df, _ = model.compute(data, model.Params(w_untapped=0, w_low_penetration=0, w_backlog=0))
+    df, _ = model.compute(data, model.Params(w_gap=0, w_low_penetration=0, w_low_conversion=0, w_untapped=0))
     assert df["priority_score"].notna().all()
 
 
-def test_reconciliation_rates_are_consistent(data):
+def test_priority_is_not_just_district_size(base):
+    _, s = base
+    assert s["top10_overlap_with_naive"] <= 6
+    assert abs(s["spearman_score_vs_buildings"]) < 0.5
+
+
+def test_reconciliation_rates_are_plausible(data):
     r = model.reconciliation(data)
     assert 0.5 < r["rate_ratio"] < 2.0

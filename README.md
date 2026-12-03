@@ -29,7 +29,12 @@ district by district. It ranks the 30 districts by priority and suggests an acti
 - Upper-bound technical potential is about 31 GW, so about 2.1% of it is installed. The upper bound includes all roof types; see limitations.
 - Under-adopting relative to building stock: Koraput, Kandhamal, Nabarangapur and Malkangiri, 52-71% below expected.
 - Lowest application-to-install conversion: Anugul (31%) and Kandhamal (34%). These point to a pipeline problem rather than a demand problem.
+- **Top-10 priority** (default weights): Koraput, Nabarangapur, Kandhamal, Sundargarh, Anugul, Kendujhar, Malkangiri, Mayurbhanj, Debagarh, Rayagada.
+  Compared with a naive "biggest districts first" list, it swaps out districts that are large but already adopting well
+  (Ganjam, Baleshwar, Cuttack, Khordha, Balangir, Kalahandi) for districts adopting far below what their building stock predicts.
+  Only 4 of 10 districts overlap with the naive list, and the rank correlation between score and building count is 0.12.
 - The building-stock baseline explains only part of adoption (R² 0.55, leave-one-out median error 56%). Treat the gaps as leads to investigate, not verdicts.
+  The southern districts that rank highest may have more kutcha roofs or lower incomes. Census roof-material data (next step) is needed to separate a barrier from an unsuitable building stock.
 
 ## Run locally
 
@@ -76,7 +81,8 @@ pytest -q
 3. **Generation (GWh)** = MW × GHI × 365 × performance ratio (0.75).
 4. **Penetration** = installed MW ÷ potential MW. **Conversion** = installs ÷ applications.
 5. **Gap** = actual installs ÷ installs expected from building stock (log-log fit across districts) − 1.
-6. **Priority** = weighted percentile ranks of untapped MW, low penetration and pending applications.
+6. **Priority** = weighted percentile ranks of gap vs expected (0.35), low penetration (0.30), low conversion (0.15) and untapped MW (0.20).
+   The first three are size-adjusted, so the ranking is not just district size.
 7. **Suggestions** are transparent rules, listed in the app.
 
 ## Limitations
@@ -84,9 +90,9 @@ pytest -q
 - **Potential is an upper bound.** Roof material (concrete vs thatch or tin), building use and shading are not in the data.
   Census 2011 roof-material tables are the next addition.
 - Footprints are ML-detected (Google V3 2023, Microsoft 2024) and contain errors. Boundaries are Census 2011.
-- District adoption comes from a **third-party tracker** that reads pmsuryaghar.gov.in. It is consistent with the official
-  Lok Sabha figure: the implied daily rate between the two is within 11% of the tracker's own rate. It is still not official.
-  The app can switch to official-anchored totals.
+- District adoption comes from a **third-party tracker** that reads pmsuryaghar.gov.in. Its **state total** is plausible against the
+  official Lok Sabha figure: the implied daily rate between the two is within 11% of the tracker's own rate. The **district split**
+  is not independently verified, because no official district source was reachable. The app can switch to official-anchored totals.
 - NASA POWER is coarse, so it scales generation but does not differentiate districts.
 - No household-level, meter or DISCOM network data are used. Nothing is simulated.
 

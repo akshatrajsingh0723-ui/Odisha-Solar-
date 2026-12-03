@@ -79,12 +79,17 @@ with st.sidebar:
                       help="Shadow-free area needed per kW of panels, including spacing.")
     pr = st.slider("Performance ratio", 0.65, 0.85, 0.75, 0.01, help="Losses from heat, inverter, dust and wiring.")
     st.subheader("Priority weights")
-    w1 = st.slider("Untapped potential (MW)", 0.0, 1.0, 0.5, 0.1)
-    w2 = st.slider("Low penetration (% of potential installed)", 0.0, 1.0, 0.3, 0.1)
-    w3 = st.slider("Application backlog (pending)", 0.0, 1.0, 0.2, 0.1)
+    st.caption("The first three are size-adjusted, so big districts do not win by size alone.")
+    w1 = st.slider("Below expected adoption (gap)", 0.0, 1.0, 0.35, 0.05,
+                   help="Fewer installs than districts with a similar building stock.")
+    w2 = st.slider("Low penetration (% of potential installed)", 0.0, 1.0, 0.30, 0.05)
+    w3 = st.slider("Low conversion (applications not installed)", 0.0, 1.0, 0.15, 0.05,
+                   help="Signals a pipeline problem: inspection, net-metering, vendor delays.")
+    w4 = st.slider("Untapped potential (MW, scale)", 0.0, 1.0, 0.20, 0.05,
+                   help="Absolute size of the opportunity. Raising this pushes large districts up.")
 
 params = dict(min_area_m2=min_area, min_confidence=min_conf, usable_fraction=usable, m2_per_kwp=m2kwp,
-              performance_ratio=pr, adoption_basis=basis, w_untapped=w1, w_low_penetration=w2, w_backlog=w3)
+              performance_ratio=pr, adoption_basis=basis, w_gap=w1, w_low_penetration=w2, w_low_conversion=w3, w_untapped=w4)
 df, summary = run(params)
 recon = model.reconciliation(data)
 
@@ -99,7 +104,7 @@ if basis == "tracker":
     st.info(
         f"District adoption figures come from a **third-party tracker** (as on {meta['tracker']['as_on']}), which reads the "
         f"national portal. The latest **official** figure is {meta['official_state']['installs']:,} installations "
-        f"(Lok Sabha, as on {meta['official_state']['as_on']}). See *Methods & data* for the consistency check.",
+        f"(Lok Sabha, as on {meta['official_state']['as_on']}). See *Methods & data* for the plausibility check.",
         icon="ℹ️",
     )
 
@@ -198,7 +203,7 @@ with tab_map:
 
 # ---------------- Priority list ----------------
 with tab_rank:
-    st.caption("Score = weighted percentile ranks of untapped MW, low penetration and pending applications. "
+    st.caption("Score = weighted percentile ranks of gap vs expected, low penetration, low conversion and untapped MW. "
                "Change the weights in the sidebar; the ranking updates live.")
     bar = px.bar(df.sort_values("priority_score"), x="priority_score", y="district", orientation="h",
                  color="priority_tier", category_orders={"priority_tier": TIER_ORDER}, color_discrete_map=TIER,
@@ -236,8 +241,10 @@ with tab_rank:
     out = df.drop(columns=["recommendations"]).assign(recommendations=df["recommendations"].str.join(" | "))
     st.download_button("Download results (CSV)", out.to_csv(index=False).encode(), "odisha_rooftop_priority.csv", "text/csv")
     st.caption(f"Check against a naive baseline (rank by building count): {summary['top10_overlap_with_naive']} of the top 10 "
-               f"districts are the same. Rank correlation between building stock and installs: "
-               f"{summary['spearman_buildings_vs_installs']:.2f}.")
+               f"districts are the same; rank correlation between priority score and building count is "
+               f"{summary['spearman_score_vs_buildings']:.2f}, so the ranking is not just district size. "
+               f"Caution: districts that rank high on the adoption gap may have more kutcha roofs or lower incomes. "
+               f"Those data are not in the model yet, so verify locally before acting.")
 
 # ---------------- District profile ----------------
 with tab_profile:
@@ -271,7 +278,7 @@ with tab_methods:
 4. **Installed** = PM Surya Ghar installations and capacity per district.
 5. **Penetration** = installed MW ÷ potential MW. **Converted** = installs ÷ applications.
 6. **Expected installs** = log-log fit of installs on candidate rooftops across districts. **Gap** = actual ÷ expected − 1.
-7. **Priority score** = 100 × weighted mean of percentile ranks (untapped MW ↑, penetration ↓, pending applications ↑).
+7. **Priority score** = 100 × weighted mean of percentile ranks (gap vs expected ↓, penetration ↓, conversion ↓, untapped MW ↑).
 8. **Suggestions** (heuristics): converted < 55% → clear pipeline; penetration below median and untapped above median → generate demand;
    gap < −30% → investigate barriers; average system < 1.9 kW → small-system packages; footprint density < 25% of median → data check.
 
@@ -279,14 +286,15 @@ with tab_methods:
 - **Potential is an upper bound.** Footprints include all building types, and roof material (concrete vs thatch or tin) is not in the data yet. Census 2011 roof-material tables are the next data addition.
 - Footprints are machine-detected (Google V3 2023, Microsoft 2024) and contain errors; Census-2011 district boundaries differ slightly from today's.
 - NASA POWER is coarse (roughly 50-100 km grid cells), so solar resource barely differs between districts; it scales generation, not ranking.
-- District adoption numbers are from a third-party tracker. Consistency check below.
+- District adoption numbers are from a third-party tracker. Its state total is plausible (check below); its district split is not independently verified.
 - No household-level, meter or DISCOM network data are used. Nothing is simulated.
 
-### Consistency check: third-party tracker vs official figure
+### Plausibility check: third-party tracker vs official figure (state level only)
 Official: **{recon['official_installs']:,}** installations on {recon['official_date']} (Lok Sabha). Tracker's first reading:
 **{recon['tracker_first_installs']:,}** on {recon['tracker_first_date']}. That implies **{recon['implied_rate_per_day']:,.0f} installs/day**
 in between, close to the tracker's own observed rate of **{recon['tracker_rate_per_day']:,.0f}/day** afterwards
-(ratio {recon['rate_ratio']:.2f}). The two sources are consistent, though the tracker is still not an official publication.
+(ratio {recon['rate_ratio']:.2f}). The **state total** is therefore plausible. This check says nothing about the **district split**,
+which no official source we found publishes; treat district figures as unverified third-party data.
 
 ### Sources
 | Data | Source | Licence |
