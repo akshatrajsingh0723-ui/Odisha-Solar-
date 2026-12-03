@@ -1,6 +1,6 @@
 {
- "base_id": "5534dce",
- "created": "2026-12-04T03:09:07",
+ "base_id": "109a05f",
+ "created": "2026-12-04T03:14:22",
  "files": {
   ".dockerignore": "c9758539205d06599ffc588748cf6d13c49de127f065367c304437b2d3c1a92e",
   ".gitattributes": "9be97f6fd44c83f7acec959651c25846c2259c3cebaaf94842f3c192794c3b77",
@@ -29,10 +29,10 @@
   "app/farms.py": "0d659386e400bd77fb15b7e3dbc235aeaca6eefa529e39a4649f5b47d26a2a07",
   "app/model.py": "c59b3848b8c2713a7bf21b832b0df3bb29231c7c937f87ebf3448f81bf8caca7",
   "app/streamlit_app.py": "3afa50a64b1949397188840ff6c99d31f699319d586df3994a3805d7a031a8fd",
-  "app/tab_farms.py": "6f41bb0e253f73745bbc2a050dbcceac257f0f734f4308fd19d039c79ce87a3e",
+  "app/tab_farms.py": "3a9f355bf1d95cdc0c35b094e94b1f23bfcc56ef0613896254f25186dfcdb21c",
   "app/tab_methods.py": "93689d8f270bf899128a1b0c119e6ed69e98d6f092ddf9b666c13fd3ba9149d8",
-  "app/tab_rooftop.py": "a6e930974d12efa6d56855c60bab96ba9a4d2a8fbadea974fc51fd87a6f28438",
-  "app/ui.py": "4d7589275d00c99562831c349d3f608b58a97c4c2304547188842e790d5924e6",
+  "app/tab_rooftop.py": "5b5fdda04eb613998df399f3dd35e459c782d1886bfcc5358e30f50338111129",
+  "app/ui.py": "7eb89393db5e0eb745bed4ee5a91bd1a165c0f1323f7e58264e739277a6b9548",
   "bundle_view.png": "0ee213fca7de11791af157261eb61edd90f5fb7156eae274407a9b4f99ad7e17",
   "data/raw/adoption/LokSabha_AU1698_2026-07-29_annexure.pdf": "618fcbe74a7b2ddcbd2190bca30eb02c84bcdfd19f5f932ce3959135da1551ce",
   "data/raw/adoption/OREDA_District-Wise_feasible_govt_buildings_2026-02.pdf": "340dd23eaf09b7590bceb6defbe96c6762f258b9ddea10201acb631177336c2a",
@@ -68,6 +68,7 @@
   "designs/thumbs/10-skeuomorphism.jpg": "5219e1dd1270405a0d9f3ddb652708d4f002b72e313403f3d059d1a49d9cbcda",
   "docs/TEAM_PLAN.md": "2ffaa82300c59058daf2ae16376bec2c9ba1baf6412a1d3816e5ce99ca9903fb",
   "docs/handoff/A_farm_sources.md": "2c7fb68d02fd3d09076439250c3107bf2c01f80ab7d3afac8f9f8f0d8c1e8809",
+  "docs/handoff/A_integration_notes.md": "c9305120ff499807a5354b2ebbaab0710f56aec12b4292be13bc3ea1ba0f14f7",
   "docs/handoff/B_data_rows.md": "e56fa0e834db595aafb23f55d360e21ba6e402fb1311320088b1d29e4056912b",
   "docs/handoff/B_requests.md": "07dab9a27d7e2431f2818bd17b87a0f3e1d934cd7557ce6e9b96a2237bc7c2a4",
   "docs/handoff/C_notes.md": "6726d6679f8a699300730a517097f18a184f2d5f5f52648f3d0538109133fef9",
@@ -120,7 +121,7 @@
   "tests/test_farms.py": "af1514adc68513db61823c9eec3a3eb2c828efd25acbbe06f87a8536ca925e88",
   "tests/test_model.py": "25249d91e7180d7351a83950b18737dae6c04801317cd0a2789d771814ef89c5",
   "tests/test_validation.py": "569be596d75698e3bc8adad31c9274465ac98de538e4d2a950f01ff2f78f8d5c",
-  "tools/team_handoff.py": "862c8effd9de2ee8654eae617f2fd32fe710efdadfb0764eb002fcb1eb12ea26",
+  "tools/team_handoff.py": "a2d8fba7afdd629d8ae369dc4c18955767591fc5b25817fb99279c9ed0a6a406",
   "tools/team_ownership.json": "40a6f550b6b809f52b19f0d12511beaef153ec54ee3716cb3a09ee2115e00d54"
  }
 }
