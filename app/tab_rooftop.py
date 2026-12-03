@@ -16,12 +16,12 @@ ROOF_METRICS = {
 }
 
 
-@st.cache_data
+@st.cache_data(max_entries=4)  # bounded: Render free tier has 512 MB
 def roof_cells(params: dict, district: str) -> pd.DataFrame:
     return model.rooftop_cells(get_data(), model.Params(**params), district)
 
 
-@st.cache_data
+@st.cache_data(max_entries=16)  # bounded: Render free tier has 512 MB
 def roof_list(params: dict, district: str) -> pd.DataFrame:
     return model.big_roofs(get_data(), model.Params(**params), district)
 

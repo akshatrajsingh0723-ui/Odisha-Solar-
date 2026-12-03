@@ -49,7 +49,7 @@ def get_data():
     return model.load_data()
 
 
-@st.cache_data
+@st.cache_data(max_entries=16)  # bounded: Render free tier has 512 MB
 def run(params: dict):
     return model.compute(get_data(), model.Params(**params))
 

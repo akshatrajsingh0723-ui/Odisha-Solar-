@@ -144,9 +144,16 @@ def apply(args) -> None:
         print(f"Hand-off from device {dev}, made {info['created']} on base {info['base_id']}, tests {info['tests']}.")
         if info.get("note"):
             print("Note:", info["note"])
-        if info["base_id"] != manifest["base_id"]:
-            print(f"WARNING: built on base {info['base_id']}, but this repo's manifest is {manifest['base_id']}.")
         problems = []
+        if info["base_id"] != manifest["base_id"]:
+            # A zip from an older base carries that base's copies of files A has since fixed or integrated:
+            # applying it would silently revert them, so it is refused unless A has checked the diff by hand.
+            msg = (f"built on base {info['base_id']}, but this repo is on base {manifest['base_id']}: the device should "
+                   f"unzip the newer base, copy its new work in, and pack again")
+            if getattr(args, "allow_old_base", False):
+                print("WARNING (allowed by --allow-old-base): " + msg)
+            else:
+                problems.append(msg)
         for p in list(info["files"]) + info["deleted"]:
             if owner(p, own) != dev:
                 problems.append(f"not owned by {dev}: {p} (owner {owner(p, own)})")
@@ -200,6 +207,8 @@ def main() -> None:
     a = sub.add_parser("apply")
     a.add_argument("zip")
     a.add_argument("--dry-run", action="store_true")
+    a.add_argument("--allow-old-base", action="store_true",
+                   help="apply a zip built on an older base (check git diff afterwards: it may revert A's fixes)")
     a.set_defaults(fn=apply)
     args = ap.parse_args()
     args.fn(args)

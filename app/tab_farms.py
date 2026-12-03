@@ -24,7 +24,7 @@ def farm_data() -> dict:
     return farms.load_farm_data()
 
 
-@st.cache_data
+@st.cache_data(max_entries=16)  # bounded: Render free tier has 512 MB
 def screened(farm_params: dict, performance_ratio: float) -> pd.DataFrame:
     return farms.screen(farm_data()["patches"], farms.FarmParams(**farm_params), get_data()["solar"], performance_ratio)
 
