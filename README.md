@@ -96,6 +96,14 @@ pytest -q
 - NASA POWER is coarse, so it scales generation but does not differentiate districts.
 - No household-level, meter or DISCOM network data are used. Nothing is simulated.
 
+## Design variations (static prototypes)
+
+`designs/` holds 10 visual directions for the website: Glassmorphism, Claymorphism, Neumorphism, Liquid Glass,
+Bento Grid, Aurora UI, Neobrutalism, Swiss Style, Material Design 3 and Skeuomorphism. Every page renders the same real numbers
+(default assumptions) through `designs/shared/render.js` and `designs/shared/data.js`, which `src/build_design_data.py` generates from the app.
+Open `designs/index.html`, or build one shareable file with `python src/bundle_designs.py`. That writes `dist/odisha-solar-designs.html`,
+which has everything inlined so you can send a single file, and `dist/odisha-solar-designs.zip`.
+
 ## Repository layout
 
 ```
@@ -104,6 +112,7 @@ src/            reproducible data pipeline
 tests/          model tests + headless app tests (pytest)
 data/           raw/ and processed/ (git-ignored except data/raw/adoption evidence files)
 docs/           problem brief, original planning notes
+designs/        10 static design variations + gallery (index.html)
 DATA.md         provenance, licences, hashes, open issues
 ```
 

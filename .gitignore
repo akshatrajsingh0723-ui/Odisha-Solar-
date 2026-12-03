@@ -18,3 +18,4 @@ __pycache__/
 # originals kept locally (copied into docs/)
 /# Project Rooftop Solar Adoption Ac.txt
 /WhatsApp Image*
+dist/

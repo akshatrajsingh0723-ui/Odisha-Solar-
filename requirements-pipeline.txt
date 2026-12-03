@@ -8,3 +8,5 @@ requests==2.34.2
 mercantile==1.2.1
 s2sphere==0.2.5
 pytest==9.2.0
+pillow  # thumbnails
+playwright==1.65.3  # optional: src/make_design_thumbs.py (uses installed Edge)

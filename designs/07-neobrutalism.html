@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odisha Rooftop Solar · Neobrutalism</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #111111; --cream: #fff4dc; --paper: #fffdf6; --mustard: #f2c14e; --mustard-soft: #f8dd8e;
+  --forest: #2d6a4f; --forest-deep: #1f4f33; --sage: #b7d7a0; --olive: #8a9a3b;
+  --b: 3px solid #111; --sh: 6px 6px 0 #111; --sh-sm: 3px 3px 0 #111;
+  /* consumed by shared/render.js (ramps must be hex) */
+  --seq-0:#fbf0c8; --seq-1:#f2d27a; --seq-2:#cbc35e; --seq-3:#93ad4f; --seq-4:#5e9147; --seq-5:#3a7444; --seq-6:#1f4f33;
+  --gap-neg:#a87400; --gap-mid:#fff8e6; --gap-pos:#2d6a4f;
+  --line-inst:#2d6a4f; --line-apps:#a87400; --dot-official:#111111; --map-stroke:#111111;
+  --grid: rgba(17,17,17,.14); --axis:#2b2b2b;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: "Space Grotesk", system-ui, sans-serif; color: var(--ink); line-height: 1.45;
+  background-color: var(--cream);
+  background-image: radial-gradient(rgba(17,17,17,.16) 1.2px, transparent 1.4px);
+  background-size: 24px 24px;
+}
+.wrap { max-width: 1200px; margin: 0 auto; padding: 24px 24px 56px; }
+.box { background: var(--paper); border: var(--b); border-radius: 10px; box-shadow: var(--sh); min-width: 0; }
+.display { font-family: "Archivo Black", "Arial Black", sans-serif; font-weight: 400; }
+
+/* nav */
+nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 14px; margin-bottom: 28px; }
+.brand { display: flex; align-items: center; gap: 12px; font-family: "Archivo Black", sans-serif; font-size: 18px; letter-spacing: -.01em; }
+.brand-mark { width: 34px; height: 34px; border: var(--b); border-radius: 8px; background: var(--mustard); position: relative; box-shadow: var(--sh-sm); }
+.brand-mark::after { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--forest); border: 2px solid #111; }
+.nav-links { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn, .nav-links a {
+  display: inline-block; font: inherit; font-weight: 700; font-size: 14px; color: var(--ink); text-decoration: none; cursor: pointer;
+  background: var(--paper); border: 2.5px solid #111; border-radius: 8px; padding: 7px 13px; box-shadow: var(--sh-sm);
+  transition: transform .08s ease, box-shadow .08s ease, background .12s;
+}
+.nav-links a:hover, .metric-btn:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 #111; background: var(--mustard-soft); }
+.nav-links a:active, .metric-btn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 #111; }
+.nav-links a.all { background: var(--forest); color: #fff; }
+.nav-links a.all:hover { background: var(--forest-deep); }
+a:focus-visible, button:focus-visible, .rank-row:focus-visible { outline: 3px solid var(--forest); outline-offset: 3px; }
+
+/* hero */
+.hero { background: var(--mustard); display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 34px; align-items: center; padding: 40px; margin-bottom: 30px; }
+.tagline { display: inline-block; font-weight: 700; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; background: #111; color: var(--mustard); padding: 6px 10px; border-radius: 6px; margin-bottom: 18px; }
+.hero h1 { font-family: "Archivo Black", sans-serif; font-weight: 400; font-size: clamp(34px, 5.2vw, 66px); line-height: 1.16; letter-spacing: -.02em; margin: 0 0 20px; }
+.hero h1 mark { background: var(--forest); color: #fff; padding: 0 .12em; border: 3px solid #111; border-radius: 8px; box-shadow: 4px 4px 0 #111; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.hero p { font-size: 19px; font-weight: 500; margin: 0; max-width: 620px; }
+.chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.chip { font-weight: 700; font-size: 14px; background: var(--paper); border: 2.5px solid #111; border-radius: 999px; padding: 6px 14px; box-shadow: var(--sh-sm); }
+.chip:nth-child(2) { transform: rotate(-2deg); background: var(--sage); }
+/* decorative hero art: a sun over two flat PV panels */
+.hero-art { position: relative; height: 320px; }
+.sun { position: absolute; right: 6%; top: 4px; width: 128px; height: 128px; border-radius: 50%; background: #fff3cf; border: var(--b); box-shadow: var(--sh); }
+.sun::after { content: ""; position: absolute; inset: 26px; border-radius: 50%; border: 3px dashed #111; }
+.sun { z-index: 1; }
+.pv { position: absolute; left: 6%; bottom: 30px; width: 80%; height: 180px; transform: skewX(-14deg);
+  background-color: var(--forest);
+  background-image: linear-gradient(#111 3px, transparent 3px), linear-gradient(90deg, #111 3px, transparent 3px);
+  background-size: 25% 33.4%; border: var(--b); border-radius: 6px; box-shadow: var(--sh); }/* photo card that fills the leftover height under the district card */
+.col { display: flex; flex-direction: column; gap: 26px; min-width: 0; }
+.photo { flex: 1; min-height: 130px; margin: 0; position: relative; overflow: hidden; background: var(--sage); }
+.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 44% 70%; display: block; }
+.photo figcaption { position: absolute; left: 12px; bottom: 12px; transform: rotate(-2deg); background: var(--paper); border: 2.5px solid #111; border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: 700; box-shadow: var(--sh-sm); }
+
+/* KPIs */
+#kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; margin-bottom: 30px; }
+.kpi { padding: 20px 22px; }
+.kpi-label { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.kpi-value { font-family: "Archivo Black", sans-serif; font-size: clamp(30px, 3vw, 40px); line-height: 1.05; margin: 10px 0 8px; letter-spacing: -.01em; }
+.kpi-sub { font-size: 14px; font-weight: 500; }
+.kpi[data-index="0"] { background: var(--forest); color: #fff; }
+.kpi[data-index="1"] { background: var(--paper); }
+.kpi[data-index="2"] { background: var(--sage); }
+.kpi[data-index="3"] { background: var(--mustard-soft); }
+.kpi[data-index="1"] .kpi-value { display: inline-block; background: var(--mustard); padding: 0 8px; border: 2.5px solid #111; border-radius: 6px; }
+
+/* panels */
+.row { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 26px; margin-bottom: 30px; }
+.row.alt { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+.panel { padding: 24px; }
+.panel h2 { font-family: "Archivo Black", sans-serif; font-weight: 400; font-size: 26px; line-height: 1.1; margin: 0; display: flex; align-items: center; gap: 10px; }
+.panel h2::before { content: ""; flex: none; width: 16px; height: 16px; background: var(--mustard); border: 2.5px solid #111; border-radius: 3px; }
+.hint { margin: 8px 0 18px; font-size: 15px; font-weight: 500; color: #2b2b2b; }
+
+#metrics { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+.metric-btn {
+  font: inherit; font-weight: 700; font-size: 13px; color: var(--ink); cursor: pointer;
+  background: var(--paper); border: 2.5px solid #111; border-radius: 8px; padding: 7px 11px; box-shadow: var(--sh-sm);
+  transition: transform .08s ease, box-shadow .08s ease, background .12s;
+}
+.metric-btn.active { background: var(--forest); color: #fff; }
+.metric-btn.active:hover { background: var(--forest-deep); }
+
+#map { overflow: hidden; /* keeps the hover tip from widening the page near the right edge */ }
+.map-wrap { background: #fff8e6; border: 2.5px solid #111; border-radius: 8px; padding: 12px; }
+.map-svg { display: block; width: 100%; height: auto; }
+.district { cursor: pointer; stroke-width: 1.3; stroke-linejoin: round; transition: opacity .1s; }
+.district:hover { opacity: .75; }
+.map-tip { z-index: 5; max-width: 230px; background: var(--paper); color: var(--ink); border: 2.5px solid #111; border-radius: 6px; padding: 8px 10px; font-size: 13px; font-weight: 500; line-height: 1.4; box-shadow: 4px 4px 0 #111; }
+.map-legend { margin-top: 14px; font-size: 13px; font-weight: 700; }
+.lg-swatch { display: block; height: 16px; border: 2.5px solid #111; border-radius: 4px; }
+.lg-labels { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; }
+
+/* district card */
+#district { display: flex; flex-direction: column; }
+.dc-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding-bottom: 16px; border-bottom: var(--b); }
+.dc-name { font-family: "Archivo Black", sans-serif; font-size: 34px; line-height: 1.05; }
+.dc-tier { font-weight: 700; font-size: 13px; padding: 6px 12px; border: 2.5px solid #111; border-radius: 999px; background: var(--paper); box-shadow: var(--sh-sm); }
+.dc-tier.tier-high { background: var(--forest); color: #fff; }
+.dc-tier.tier-medium { background: var(--mustard); }
+.dc-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 18px 0; }
+.dc-stat { border: 2.5px solid #111; border-radius: 8px; padding: 10px 14px; background: var(--paper); min-width: 0; }
+.dc-stat:nth-child(1), .dc-stat:nth-child(4) { background: var(--sage); }
+.dc-stat:nth-child(6) { background: var(--mustard-soft); }
+.dc-k { display: block; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.dc-v { display: block; font-family: "Archivo Black", sans-serif; font-size: 26px; line-height: 1.15; margin-top: 2px; }
+.dc-recs { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 15px; font-weight: 500; }
+.dc-recs li { position: relative; padding: 10px 12px 10px 38px; border: 2.5px solid #111; border-radius: 8px; background: #fff8e6; }
+.dc-recs li::before { content: "→"; position: absolute; left: 12px; top: 9px; font-weight: 700; }
+
+/* ranking */
+#ranking { display: flex; flex-direction: column; }
+#ranklist { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+.rank-row { display: grid; grid-template-columns: 34px minmax(0, 128px) minmax(0, 1fr) 38px; align-items: center; gap: 10px; padding: 5px 6px; border: 2.5px solid transparent; border-radius: 8px; cursor: pointer; font-size: 15px; font-weight: 700; }
+.rank-row:hover, .rank-row:focus-visible { background: var(--mustard-soft); border-color: #111; }
+.rank-num { display: grid; place-items: center; height: 28px; border: 2.5px solid #111; border-radius: 6px; background: var(--paper); font-size: 13px; font-variant-numeric: tabular-nums; }
+.rank-row:nth-child(-n+3) .rank-num { background: #111; color: var(--mustard); }
+.rank-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rank-bar { height: 20px; border: 2.5px solid #111; border-radius: 4px; background: var(--paper); overflow: hidden; }
+.rank-fill { display: block; height: 100%; background: var(--forest); border-right: 2.5px solid #111; }
+.tier-medium .rank-fill { background: var(--mustard); }
+.tier-low .rank-fill { background: var(--sage); }
+.rank-score { text-align: right; font-family: "Archivo Black", sans-serif; font-size: 16px; font-variant-numeric: tabular-nums; }
+.tier-key { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; font-weight: 700; margin: -6px 0 14px; }
+.tier-key span::before { content: ""; display: inline-block; width: 14px; height: 14px; border: 2.5px solid #111; border-radius: 3px; margin-right: 6px; vertical-align: -3px; background: var(--forest); }
+.tier-key .k-med::before { background: var(--mustard); }
+.tier-key .k-low::before { background: var(--sage); }
+
+/* trend */
+#trend { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.trend-frame { border: 2.5px solid #111; border-radius: 8px; background: #fff8e6; padding: 10px 10px 4px; }
+.trend-svg { display: block; width: 100%; height: auto; }
+.trend-svg text { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 14px; fill: var(--axis); }
+.trend-svg path { stroke-width: 3.5; }
+.trend-legend { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; font-weight: 700; margin-top: 12px; }
+.trend-legend span { border: 2.5px solid #111; border-radius: 999px; padding: 4px 11px; background: var(--paper); }
+.trend-legend span::before { content: ""; display: inline-block; width: 18px; height: 4px; margin-right: 7px; vertical-align: middle; background: var(--line-inst); }
+.trend-legend .lg-apps::before { background: repeating-linear-gradient(90deg, var(--line-apps) 0 6px, transparent 6px 9px); }
+.trend-legend .lg-off::before { width: 11px; height: 11px; border-radius: 50%; background: var(--dot-official); }
+
+/* footer */
+footer { background: #111; color: #f4ead0; border: var(--b); border-radius: 10px; box-shadow: 6px 6px 0 var(--forest); padding: 26px 28px; font-size: 14px; }
+footer h2 { font-family: "Archivo Black", sans-serif; font-weight: 400; color: var(--mustard); font-size: 22px; margin: 0 0 12px; }
+.src-list { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 4px; }
+.src-note { margin: 0; color: #e6dcc0; }
+
+@media (min-width: 981px) and (max-width: 1200px) {
+  .trend-svg text { font-size: 18px; }
+}
+@media (max-width: 980px) {
+  .hero { grid-template-columns: minmax(0, 1fr); }
+  .hero-art { display: none; }
+  #kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .row, .row.alt { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  :root { --sh: 5px 5px 0 #111; }
+  .wrap { padding: 14px 16px 40px; }
+  nav { margin-bottom: 20px; }
+  .nav-links { gap: 8px; }
+  .nav-links a { font-size: 13px; padding: 6px 10px; }
+  .hero { padding: 24px 20px 28px; gap: 26px; margin-bottom: 24px; }
+  .hero p { font-size: 17px; }
+  .col { gap: 22px; }
+  .photo { min-height: 190px; }
+  #kpis { grid-template-columns: minmax(0, 1fr); gap: 16px; margin-bottom: 24px; }
+  .row { gap: 22px; margin-bottom: 24px; }
+  .panel { padding: 18px; }
+  .panel h2 { font-size: 22px; }
+  .metric-btn { font-size: 12px; padding: 6px 9px; }
+  .map-wrap { padding: 8px; }
+  .dc-name { font-size: 28px; }
+  .dc-v { font-size: 22px; }
+  .rank-row { grid-template-columns: 30px minmax(0, 112px) minmax(0, 1fr) 32px; gap: 8px; padding: 4px 2px; font-size: 14px; }
+  .trend-svg text { font-size: 22px; }
+  .trend-frame { padding: 6px 4px 2px; }
+  footer { padding: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="box">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Odisha Rooftop Solar</div>
+    <div class="nav-links"><a href="#map">Map</a><a href="#ranking">Priority</a><a href="#trend">Trend</a><a class="all" href="index.html">All designs</a></div>
+  </nav>
+  <header class="hero box">
+    <div>
+      <span class="tagline">Rooftop Solar Opportunity Explorer</span>
+      <h1>Where should Odisha's <mark>rooftop solar</mark> grow next?</h1>
+      <p>Technical potential from 1.67 crore satellite-detected buildings and NASA sunlight data, compared with PM Surya Ghar adoption in all 30 districts.</p>
+      <div class="chips"><span class="chip">30 districts</span><span class="chip">Real, sourced data</span><span class="chip">District data as on 3 Dec 2026</span></div>
+    </div>
+    <div class="hero-art" aria-hidden="true"><span class="sun"></span><span class="pv"></span></div>
+  </header>
+  <section id="kpis" aria-label="Key figures"></section>
+  <section class="row">
+    <div class="panel box" id="map">
+      <h2>District map</h2><p class="hint">Hover for values, click a district for details.</p>
+      <div id="metrics"></div><div id="mapbox"></div>
+    </div>
+    <div class="col">
+      <div class="panel box" id="district" aria-live="polite"></div>
+      <figure class="photo box"><img src="shared/bg_solar_house.jpg" alt="A house roof with solar panels (illustrative photo, not Odisha)"><figcaption>Illustrative · U.S. DOE, public domain</figcaption></figure>
+    </div>
+  </section>
+  <section class="row alt">
+    <div class="panel box" id="ranking"><h2>Priority ranking</h2><p class="hint">Size-adjusted: districts adopting below what their building stock predicts rise to the top.</p>
+      <div class="tier-key" aria-hidden="true"><span class="k-high">High priority</span><span class="k-med">Medium priority</span><span class="k-low">Low priority</span></div>
+      <div id="ranklist"></div></div>
+    <div class="col">
+      <div class="panel box" id="trend"><h2>Adoption over time</h2><p class="hint">Installations keep rising at about 1,200-1,400 per day.</p>
+        <div class="trend-frame"><div id="trendbox"></div></div>
+      </div>
+      <footer><h2>Sources &amp; assumptions</h2><div id="sources"></div></footer>
+    </div>
+  </section>
+</div>
+<script src="shared/data.js"></script>
+<script src="shared/render.js"></script>
+<script>
+  const U = OdishaUI;
+  const select = (n) => U.district(document.getElementById("district"), n);
+  const drawMap = (k) => U.map(document.getElementById("mapbox"), { metric: k, onSelect: select });
+  U.kpis(document.getElementById("kpis"), { cardClass: "box" });
+  U.metricButtons(document.getElementById("metrics"), drawMap);
+  drawMap("score");
+  select(U.data.districts.find((d) => d.rank === 1).name);
+  U.ranking(document.getElementById("ranklist"), { limit: 12, onSelect: select });
+  U.trend(document.getElementById("trendbox"));
+  U.sources(document.getElementById("sources"));
+</script>
+</body>
+</html>

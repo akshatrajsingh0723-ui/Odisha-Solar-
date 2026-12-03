@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odisha Rooftop Solar · Glassmorphism</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #16301d; --ink-soft: #3f5744; --gold: #b8860b; --gold-soft: #f1d98a;
+  --seq-0:#eef5e9; --seq-1:#d3e6c8; --seq-2:#b4d6a4; --seq-3:#8fbf7c; --seq-4:#6aa65c; --seq-5:#3f7f45; --seq-6:#1f5a30;
+  --gap-neg:#a87400; --gap-mid:#f6f3e8; --gap-pos:#2f6b3a;
+  --line-inst:#1f5a30; --line-apps:#a87400; --dot-official:#16301d; --map-stroke: rgba(255,255,255,.9);
+  --grid: rgba(22,48,29,.12); --axis:#3f5744;
+  --glass: rgba(255,255,255,.42); --glass-strong: rgba(255,255,255,.62); --glass-border: rgba(255,255,255,.7);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: "Outfit", system-ui, sans-serif; color: var(--ink); min-height: 100vh;
+  background:
+    radial-gradient(1200px 600px at 85% -10%, rgba(241,217,138,.55), transparent 60%),
+    radial-gradient(900px 700px at -10% 30%, rgba(143,191,124,.55), transparent 60%),
+    linear-gradient(180deg, rgba(255,255,255,.25), rgba(238,245,233,.9) 60%, #f6faf2),
+    url("shared/solar_house_full.jpg") center 30% / cover fixed;
+}
+.wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 60px; }
+.glass {
+  background: var(--glass); border: 1px solid var(--glass-border); border-radius: 22px;
+  backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 10px 40px rgba(22,48,29,.12), inset 0 1px 0 rgba(255,255,255,.6);
+}
+nav { display:flex; align-items:center; justify-content:space-between; padding: 12px 18px; margin-bottom: 26px; }
+.brand { display:flex; gap:10px; align-items:center; font-weight:700; letter-spacing:.2px; }
+.brand-dot { width:26px; height:26px; border-radius:50%; background: radial-gradient(circle at 35% 35%, #fff6c9, var(--gold) 70%); box-shadow: 0 0 0 4px rgba(241,217,138,.35); }
+nav a { color: var(--ink-soft); text-decoration:none; margin-left: 18px; font-size: 15px; }
+nav a:hover { color: var(--ink); }
+.hero { padding: 40px 36px; margin-bottom: 22px; }
+.hero h1 { font-size: clamp(30px, 4.4vw, 54px); line-height:1.05; margin: 0 0 14px; font-weight: 700; }
+.hero h1 span { color: var(--seq-6); }
+.hero p { max-width: 720px; font-size: 18px; color: var(--ink-soft); margin: 0; line-height:1.5; }
+.chips { margin-top: 18px; display:flex; gap:8px; flex-wrap:wrap; }
+.chip { padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.55); border:1px solid rgba(255,255,255,.8); font-size: 13px; color: var(--ink-soft); }
+#kpis { display:grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 22px; }
+.kpi { padding: 20px 22px; }
+.kpi-label { font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--ink-soft); }
+.kpi-value { font-size: 34px; font-weight: 700; margin: 6px 0 4px; }
+.kpi[data-index="1"] .kpi-value { color: var(--gold); }
+.kpi-sub { font-size: 13px; color: var(--ink-soft); }
+.grid2 { display:grid; grid-template-columns: 1.35fr 1fr; gap: 18px; margin-bottom: 22px; align-items:start; }
+.col { display:flex; flex-direction:column; gap: 18px; min-width:0; }
+#map { overflow:hidden; }
+.panel { padding: 22px; }
+.panel h2 { margin: 0 0 4px; font-size: 21px; }
+.panel .hint { margin: 0 0 14px; color: var(--ink-soft); font-size: 14px; }
+#metrics { display:flex; flex-wrap:wrap; gap:8px; margin-bottom: 12px; }
+.metric-btn { font: inherit; font-size: 13px; padding: 7px 12px; border-radius: 999px; cursor:pointer; color: var(--ink);
+  background: rgba(255,255,255,.45); border: 1px solid rgba(255,255,255,.85); }
+.metric-btn.active { background: var(--seq-6); color:#fff; border-color: var(--seq-6); }
+.map-svg { width:100%; height:auto; filter: drop-shadow(0 6px 14px rgba(22,48,29,.15)); }
+.district { cursor:pointer; transition: opacity .15s; }
+.district:hover { opacity:.8; }
+.map-tip { max-width: 220px; background: var(--glass-strong); backdrop-filter: blur(10px); border:1px solid var(--glass-border); border-radius:12px; padding:8px 10px; font-size:13px; box-shadow: 0 6px 20px rgba(0,0,0,.12); }
+.map-legend { margin-top: 10px; font-size: 12px; color: var(--ink-soft); }
+.lg-swatch { display:block; height: 10px; border-radius: 6px; border:1px solid rgba(255,255,255,.8); }
+.lg-labels { display:flex; justify-content:space-between; margin-top: 4px; }
+#district .dc-head { display:flex; justify-content:space-between; align-items:baseline; gap: 10px; flex-wrap: wrap; }
+.dc-name { font-size: 28px; font-weight: 700; }
+.dc-tier { font-size: 13px; padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.6); }
+.dc-tier.tier-high { background: var(--seq-6); color: #fff; }
+.dc-tier.tier-medium { background: var(--seq-3); color: var(--ink); }
+.dc-stats { display:grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin: 16px 0; }
+.dc-stat { background: rgba(255,255,255,.5); border:1px solid rgba(255,255,255,.8); border-radius: 14px; padding: 10px 12px; }
+.dc-k { display:block; font-size: 12px; color: var(--ink-soft); }
+.dc-v { font-size: 19px; font-weight: 600; }
+.dc-recs { margin: 0; padding-left: 18px; color: var(--ink-soft); font-size: 14px; line-height:1.45; }
+.dc-recs li { margin-bottom: 6px; }
+.rank-row { display:grid; grid-template-columns: 28px 130px 1fr 34px; align-items:center; gap:10px; padding: 7px 8px; border-radius: 12px; cursor:pointer; font-size: 14px; }
+.rank-row:hover, .rank-row:focus { background: rgba(255,255,255,.5); outline:none; }
+.rank-num { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.rank-bar { height: 10px; border-radius: 6px; background: rgba(255,255,255,.55); overflow: hidden; }
+.rank-fill { display:block; height:100%; border-radius: 6px; background: linear-gradient(90deg, var(--seq-4), var(--seq-6)); }
+.tier-medium .rank-fill { background: linear-gradient(90deg, var(--seq-2), var(--seq-4)); }
+.tier-low .rank-fill { background: linear-gradient(90deg, var(--seq-1), var(--seq-2)); }
+.rank-score { text-align:right; font-weight:600; font-variant-numeric: tabular-nums; }
+.trend-svg { width: 100%; height:auto; }
+.trend-legend { display:flex; gap:18px; flex-wrap:wrap; font-size:13px; color: var(--ink-soft); margin-top: 6px; }
+.trend-legend span::before { content:""; display:inline-block; width:16px; height:3px; margin-right:6px; vertical-align: middle; background: var(--line-inst); }
+.trend-legend .lg-apps::before { background: repeating-linear-gradient(90deg, var(--line-apps) 0 5px, transparent 5px 8px); }
+.trend-legend .lg-off::before { width:9px; height:9px; border-radius:50%; background: var(--dot-official); }
+footer { padding: 18px 22px; font-size: 13px; color: var(--ink-soft); }
+.src-list { margin: 0 0 6px; padding-left: 18px; }
+.src-note { margin: 0; }
+@media (max-width: 900px) {
+  #kpis { grid-template-columns: repeat(2, 1fr); }
+  .grid2 { grid-template-columns: 1fr; }
+  nav a { display:none; }
+}
+@media (max-width: 480px) {
+  #kpis { grid-template-columns: 1fr; }
+  .hero { padding: 26px 20px; }
+  .rank-row { grid-template-columns: 24px 100px 1fr 30px; }
+  .dc-stats { grid-template-columns: repeat(2,1fr); }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="glass">
+    <div class="brand"><span class="brand-dot"></span>Odisha Rooftop Solar</div>
+    <div><a href="#map">Map</a><a href="#ranking">Priority</a><a href="#trend">Trend</a><a href="index.html">All designs</a></div>
+  </nav>
+  <header class="hero glass">
+    <h1>Where should Odisha's <span>rooftop solar</span> grow next?</h1>
+    <p>Technical potential from 1.67 crore satellite-detected buildings and NASA sunlight data, compared with PM Surya Ghar adoption in all 30 districts.</p>
+    <div class="chips"><span class="chip">30 districts</span><span class="chip">Real, sourced data</span><span class="chip">District data as on 3 Dec 2026</span></div>
+  </header>
+  <section id="kpis"></section>
+  <section class="grid2">
+    <div class="col">
+      <div class="panel glass" id="map">
+        <h2>District map</h2><p class="hint">Hover for values, click a district for details.</p>
+        <div id="metrics"></div><div id="mapbox"></div>
+      </div>
+      <div class="panel glass" id="trend"><h2>Adoption over time</h2><p class="hint">Installations keep rising at about 1,200-1,400 per day.</p><div id="trendbox"></div></div>
+    </div>
+    <div class="col">
+      <div class="panel glass" id="district"></div>
+      <div class="panel glass" id="ranking"><h2>Priority ranking</h2><p class="hint">Size-adjusted: districts adopting below what their building stock predicts rise to the top.</p><div id="ranklist"></div></div>
+    </div>
+  </section>
+  <footer class="glass" id="sources"></footer>
+</div>
+<script src="shared/data.js"></script>
+<script src="shared/render.js"></script>
+<script>
+  const U = OdishaUI;
+  const select = (n) => U.district(document.getElementById("district"), n);
+  const drawMap = (k) => U.map(document.getElementById("mapbox"), { metric: k, onSelect: select });
+  U.kpis(document.getElementById("kpis"), { cardClass: "glass" });
+  U.metricButtons(document.getElementById("metrics"), drawMap);
+  drawMap("score");
+  select(U.data.districts.find((d) => d.rank === 1).name);
+  U.ranking(document.getElementById("ranklist"), { limit: 12, onSelect: select });
+  U.trend(document.getElementById("trendbox"));
+  U.sources(document.getElementById("sources"));
+</script>
+</body>
+</html>

@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odisha Rooftop Solar · Claymorphism</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* ink + clay surfaces */
+  --ink: #213b2a; --ink-soft: #445a49; --forest: #2f6a3c; --forest-deep: #24532f;
+  --mustard: #7a5300; --gold: #d9a521; --gold-deep: #b07d10;
+  --bg: #efe5cc; --clay: #fbf6ea; --clay-sage: #d6e7c8; --clay-butter: #f7e3a1; --clay-mint: #e6f0d6; --trough: #ebe2c9;
+  /* render.js hooks (ramp colours must be hex) */
+  --seq-0:#e6f0d6; --seq-1:#cfe4bb; --seq-2:#b2d49a; --seq-3:#90c07a; --seq-4:#69a75c; --seq-5:#448448; --seq-6:#265e34;
+  --gap-neg:#b07d10; --gap-mid:#f6f1e1; --gap-pos:#2f6a3c;
+  --line-inst:#2f6a3c; --line-apps:#a87400; --dot-official:#213b2a; --map-stroke:#fbf6ea;
+  --grid: rgba(60,80,50,.14); --axis:#4a5d4d;
+  /* clay shadow recipe: soft outer drop + dark bottom-right inset + light top-left inset */
+  --clay-shadow:
+    16px 20px 38px rgba(92,80,44,.22),
+    inset -10px -12px 22px rgba(110,92,52,.2),
+    inset 10px 10px 18px rgba(255,255,255,.95);
+  --clay-shadow-sm:
+    5px 6px 12px rgba(92,80,44,.20),
+    inset -3px -4px 7px rgba(110,92,52,.16),
+    inset 3px 3px 6px rgba(255,255,255,.9);
+  --squish: cubic-bezier(.34,1.56,.64,1);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: "Nunito", system-ui, sans-serif; color: var(--ink); min-height: 100vh; background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, .brand, .kpi-value, .dc-name, .rank-score, .dc-v { font-family: "Baloo 2", "Nunito", system-ui, sans-serif; }
+
+/* decorative clay blobs, kept in a fixed clipped layer so they never cause horizontal scroll */
+.blobs { position: fixed; inset: 0; overflow: hidden; z-index: -1; pointer-events: none; }
+.blob { position: absolute; border-radius: 50%; animation: bob 9s ease-in-out infinite; }
+.blob.b1 { width: 340px; height: 340px; left: -120px; top: 120px; background: radial-gradient(circle at 35% 30%, #e9f3df, #bcd8a8 70%);
+  box-shadow: inset -24px -28px 50px rgba(60,96,48,.22), inset 24px 22px 40px rgba(255,255,255,.7), 30px 40px 60px rgba(92,80,44,.12); }
+.blob.b2 { width: 260px; height: 260px; right: -80px; top: -60px; background: radial-gradient(circle at 35% 30%, #fff4c9, #f0cf6e 72%);
+  box-shadow: inset -20px -24px 44px rgba(150,110,20,.22), inset 20px 18px 34px rgba(255,255,255,.75), 26px 34px 56px rgba(92,80,44,.12); animation-delay: -3s; }
+.blob.b3 { width: 200px; height: 200px; right: 6%; bottom: -60px; background: radial-gradient(circle at 35% 30%, #f3f8ec, #cfe4bb 72%);
+  box-shadow: inset -16px -20px 36px rgba(60,96,48,.2), inset 16px 14px 28px rgba(255,255,255,.75), 20px 30px 50px rgba(92,80,44,.12); animation-delay: -6s; }
+@keyframes bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-18px) } }
+
+/* layout: one grid, the two .grid2 sections dissolve into it so the columns balance (map+trend | district+ranking) */
+.wrap { max-width: 1180px; margin: 0 auto; padding: 26px 22px 64px; display: grid; gap: 30px 28px;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  grid-template-areas: "nav nav" "hero hero" "kpis kpis" "map district" "map rank" "trend rank" "foot foot"; }
+.grid2 { display: contents; }
+nav { grid-area: nav; } .hero { grid-area: hero; } #kpis { grid-area: kpis; } #map { grid-area: map; }
+#district { grid-area: district; } #ranking { grid-area: rank; } #trend { grid-area: trend; } footer { grid-area: foot; }
+.clay { background: var(--clay); border-radius: 34px; box-shadow: var(--clay-shadow); }
+
+/* nav */
+nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px 12px 18px; border-radius: 999px; }
+.brand { display: flex; gap: 12px; align-items: center; font-weight: 800; font-size: 20px; letter-spacing: .2px; }
+.brand-dot { width: 34px; height: 34px; border-radius: 50%; flex: none; background: radial-gradient(circle at 34% 30%, #fff3c4, #f0c64a 55%, #c9951a);
+  box-shadow: inset -4px -5px 8px rgba(120,80,0,.3), inset 4px 4px 6px rgba(255,255,255,.7), 3px 5px 10px rgba(120,90,20,.28); }
+.nav-links { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+nav a { color: var(--ink); text-decoration: none; font-weight: 700; font-size: 15px; padding: 8px 16px; border-radius: 999px; transition: transform .25s var(--squish), box-shadow .25s; }
+nav a:hover, nav a:focus-visible { background: var(--clay-mint); box-shadow: var(--clay-shadow-sm); transform: translateY(-2px); outline: none; }
+nav a.all { background: var(--forest); color: #fff; box-shadow: 5px 6px 12px rgba(36,83,47,.3), inset -3px -4px 7px rgba(0,0,0,.22), inset 3px 3px 6px rgba(255,255,255,.28); }
+
+/* hero */
+.hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 30px; align-items: center; padding: 38px 38px 38px 44px; }
+.hero h1 { font-size: clamp(32px, 4.6vw, 58px); line-height: 1.04; margin: 0 0 16px; font-weight: 800; letter-spacing: -.5px; }
+.hero h1 span { color: var(--forest-deep); background: var(--clay-butter); padding: 0 .28em; border-radius: .5em; white-space: nowrap;
+  box-shadow: 4px 5px 10px rgba(150,110,20,.18), inset -3px -4px 7px rgba(150,110,20,.2), inset 3px 3px 6px rgba(255,255,255,.8);
+  -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.hero p { max-width: 640px; font-size: 18px; color: var(--ink-soft); margin: 0; line-height: 1.55; }
+.chips { margin-top: 22px; display: flex; gap: 10px; flex-wrap: wrap; }
+.chip { padding: 8px 16px; border-radius: 999px; font-size: 14px; font-weight: 700; color: var(--ink); background: var(--clay-mint); box-shadow: var(--clay-shadow-sm); }
+.chip:nth-child(2) { background: var(--clay-butter); }
+.chip:nth-child(3) { background: #fffaf0; }
+.photo { margin: 0; position: relative; }
+.photo img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: 58% 60%; border-radius: 30px; border: 10px solid #fffaf0; filter: saturate(.95) sepia(.1);
+  box-shadow: 14px 18px 30px rgba(92,80,44,.24), inset 0 0 0 1px rgba(0,0,0,.04); }
+.photo figcaption { position: absolute; left: 22px; bottom: 20px; font-size: 12px; font-weight: 700; color: var(--ink); background: #fffaf0; padding: 5px 12px; border-radius: 999px; box-shadow: var(--clay-shadow-sm); }
+
+/* KPIs */
+#kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; }
+/* subgrid keeps label / value / sub rows aligned across cards even when a label wraps */
+.kpi { position: relative; padding: 24px 24px 22px; border-radius: 32px; display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; }
+.kpi::after { content: ""; position: absolute; top: 18px; right: 18px; width: 30px; height: 30px; border-radius: 50%;
+  box-shadow: inset -4px -5px 8px rgba(0,0,0,.2), inset 4px 4px 6px rgba(255,255,255,.6), 3px 4px 8px rgba(92,80,44,.2); }
+.kpi[data-index="0"] { background: var(--clay-sage); box-shadow: 14px 16px 32px rgba(60,90,50,.2), inset -9px -11px 18px rgba(60,96,48,.18), inset 9px 9px 16px rgba(255,255,255,.75); }
+.kpi[data-index="0"]::after { background: radial-gradient(circle at 35% 30%, #8fd08a, #2f6a3c); }
+.kpi[data-index="1"] { background: var(--clay-butter); box-shadow: 14px 16px 32px rgba(150,110,20,.2), inset -9px -11px 18px rgba(150,110,20,.2), inset 9px 9px 16px rgba(255,255,255,.75); }
+.kpi[data-index="1"]::after { background: radial-gradient(circle at 35% 30%, #ffe9a0, #c9951a); }
+.kpi[data-index="2"] { background: var(--clay-mint); }
+.kpi[data-index="2"]::after { background: radial-gradient(circle at 35% 30%, #d9efc8, #69a75c); }
+.kpi[data-index="3"] { background: #fffaf0; }
+.kpi[data-index="3"]::after { background: radial-gradient(circle at 35% 30%, #fff3c4, #e2b33a); }
+.kpi-label { font-size: 14px; font-weight: 800; color: var(--ink-soft); padding-right: 40px; margin-bottom: 10px; }
+.kpi-value { font-size: 42px; font-weight: 800; line-height: 1.05; margin: 0 0 6px; align-self: end; color: var(--forest-deep); }
+.kpi[data-index="1"] .kpi-value { color: var(--mustard); }
+.kpi-sub { font-size: 14px; font-weight: 600; color: var(--ink-soft); }
+
+/* panels */
+.panel { padding: 28px; }
+.panel h2 { margin: 0 0 2px; font-size: 26px; font-weight: 800; line-height: 1.2; }
+.panel .hint { margin: 0 0 16px; color: var(--ink-soft); font-size: 15px; line-height: 1.45; }
+
+/* metric buttons: squishy clay pills */
+#metrics { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 18px; }
+.metric-btn { font: inherit; font-size: 14px; font-weight: 700; padding: 9px 16px; border-radius: 999px; cursor: pointer; color: var(--ink); border: 0;
+  background: #fffaf0; box-shadow: var(--clay-shadow-sm); transition: transform .28s var(--squish), box-shadow .2s, background .2s; }
+.metric-btn:hover { transform: translateY(-2px) scale(1.04); }
+.metric-btn:active { transform: scale(.94); }
+.metric-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.metric-btn.active { background: var(--forest); color: #fff;
+  box-shadow: 5px 6px 12px rgba(36,83,47,.32), inset -3px -4px 7px rgba(0,0,0,.25), inset 3px 3px 6px rgba(255,255,255,.3); }
+
+/* map */
+.map-wrap { background: var(--clay-mint); border-radius: 28px; padding: 14px;
+  box-shadow: inset 6px 8px 14px rgba(60,96,48,.2), inset -6px -6px 12px rgba(255,255,255,.8); }
+.map-svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 5px 0 rgba(60,96,48,.28)) drop-shadow(4px 10px 10px rgba(92,80,44,.18)); }
+.district { cursor: pointer; transition: opacity .15s; }
+.district:hover { opacity: .78; }
+.map-tip { z-index: 5; max-width: 230px; background: #fffaf0; border-radius: 16px; padding: 9px 12px; font-size: 13px; line-height: 1.4; color: var(--ink); box-shadow: var(--clay-shadow-sm); }
+.map-legend { margin-top: 14px; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+.lg-swatch { display: block; height: 16px; border-radius: 999px; box-shadow: inset -2px -3px 5px rgba(0,0,0,.14), inset 2px 3px 4px rgba(255,255,255,.55), 3px 4px 8px rgba(92,80,44,.16); }
+.lg-labels { display: flex; justify-content: space-between; gap: 8px; margin-top: 7px; }
+
+/* district card */
+#district { background: #fffaf0; }
+.dc-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dc-name { font-size: 34px; font-weight: 800; line-height: 1.1; color: var(--forest-deep); }
+.dc-tier { font-size: 14px; font-weight: 800; padding: 6px 14px; border-radius: 999px; background: var(--clay-mint); color: var(--ink); box-shadow: var(--clay-shadow-sm); }
+.dc-tier.tier-high { background: var(--forest); color: #fff; box-shadow: 4px 5px 10px rgba(36,83,47,.3), inset -3px -4px 6px rgba(0,0,0,.25), inset 3px 3px 5px rgba(255,255,255,.3); }
+.dc-tier.tier-medium { background: var(--clay-sage); color: var(--ink); }
+.dc-tier.tier-low { background: var(--clay-butter); color: var(--ink); }
+.dc-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 20px 0; }
+.dc-stat { background: var(--clay-sage); border-radius: 22px; padding: 12px 14px; box-shadow: 6px 7px 14px rgba(60,90,50,.16), inset -4px -5px 8px rgba(60,96,48,.16), inset 4px 4px 7px rgba(255,255,255,.75); }
+.dc-stat:nth-child(even) { background: var(--clay-butter); box-shadow: 6px 7px 14px rgba(150,110,20,.16), inset -4px -5px 8px rgba(150,110,20,.18), inset 4px 4px 7px rgba(255,255,255,.75); }
+.dc-k { display: block; font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+.dc-v { font-size: 22px; font-weight: 700; line-height: 1.2; color: var(--ink); }
+.dc-recs { margin: 0; padding: 0; list-style: none; color: var(--ink-soft); font-size: 15px; line-height: 1.5; }
+.dc-recs li { position: relative; padding-left: 26px; margin-bottom: 10px; }
+.dc-recs li::before { content: ""; position: absolute; left: 2px; top: 5px; width: 14px; height: 14px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffe9a0, #c9951a); box-shadow: inset -2px -2px 3px rgba(0,0,0,.2), 1px 2px 3px rgba(92,80,44,.25); }
+
+/* ranking: clay troughs with squishy pill fills */
+#ranklist { display: grid; gap: 4px; }
+.rank-row { display: grid; grid-template-columns: 32px minmax(0, 128px) minmax(0, 1fr) 40px; align-items: center; gap: 12px; padding: 7px 10px; border-radius: 20px; cursor: pointer; font-size: 15px; font-weight: 700;
+  transition: transform .28s var(--squish), background .2s, box-shadow .2s; }
+.rank-row:hover, .rank-row:focus-visible { background: #fffaf0; box-shadow: var(--clay-shadow-sm); transform: scale(1.015); outline: none; }
+.rank-num { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 800; color: var(--ink); background: var(--clay-mint);
+  box-shadow: inset -2px -3px 5px rgba(60,96,48,.2), inset 2px 2px 4px rgba(255,255,255,.85), 2px 3px 6px rgba(92,80,44,.18); font-variant-numeric: tabular-nums; }
+.rank-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-bar { height: 20px; border-radius: 999px; background: var(--trough); padding: 3px;
+  box-shadow: inset 3px 4px 6px rgba(110,92,52,.24), inset -3px -3px 5px rgba(255,255,255,.85); }
+.rank-fill { display: block; height: 100%; min-width: 14px; border-radius: 999px; background: linear-gradient(180deg, #5c9e5f, var(--forest));
+  box-shadow: inset 0 4px 4px rgba(255,255,255,.42), inset -2px -3px 4px rgba(0,0,0,.2), 1px 2px 3px rgba(36,83,47,.25); }
+.rank-row.tier-medium .rank-fill { background: linear-gradient(180deg, #b6d89e, #7fb36b); }
+.rank-row.tier-low .rank-fill { background: linear-gradient(180deg, #f7dc85, #d9a521); }
+.rank-score { text-align: right; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* trend */
+#trend { background: var(--clay-mint); }
+.trend-svg text { font-size: 13px; }
+.trend-svg { display: block; overflow: visible; width: 100%; height: auto; background: #fffaf0; border-radius: 24px; padding: 10px 6px 4px;
+  box-shadow: inset 5px 6px 12px rgba(110,92,52,.16), inset -5px -5px 10px rgba(255,255,255,.9); }
+.trend-legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 13px; font-weight: 700; color: var(--ink); margin-top: 16px; }
+.trend-legend span { padding: 6px 12px; border-radius: 999px; background: #fffaf0; box-shadow: var(--clay-shadow-sm); }
+.trend-legend span::before { content: ""; display: inline-block; width: 18px; height: 6px; border-radius: 6px; margin-right: 7px; vertical-align: middle; background: var(--line-inst); }
+.trend-legend .lg-apps::before { background: repeating-linear-gradient(90deg, var(--line-apps) 0 6px, transparent 6px 9px); }
+.trend-legend .lg-off::before { width: 11px; height: 11px; border-radius: 50%; background: var(--dot-official); }
+
+/* footer */
+footer { padding: 24px 28px; font-size: 14px; line-height: 1.55; color: var(--ink-soft); background: var(--clay-sage);
+  box-shadow: 14px 16px 32px rgba(60,90,50,.2), inset -9px -11px 18px rgba(60,96,48,.18), inset 9px 9px 16px rgba(255,255,255,.7); }
+footer::before { content: "Sources"; display: block; font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 20px; color: var(--ink); margin-bottom: 6px; }
+.src-list { margin: 0 0 8px; padding-left: 20px; }
+.src-note { margin: 0; }
+
+@media (max-width: 900px) {
+  #kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hero { grid-template-columns: minmax(0, 1fr); }
+  .wrap { grid-template-columns: minmax(0, 1fr); grid-template-areas: "nav" "hero" "kpis" "map" "district" "rank" "trend" "foot"; }
+  nav a:not(.all) { display: none; }
+  .hero { padding: 30px 28px; }
+  .photo img { aspect-ratio: 16 / 9; }
+}
+@media (max-width: 480px) {
+  .wrap { padding: 16px 14px 44px; }
+  nav { padding: 8px 8px 8px 12px; }
+  .brand { font-size: 17px; gap: 9px; }
+  .brand-dot { width: 28px; height: 28px; }
+  nav a { font-size: 14px; padding: 7px 13px; }
+  .clay { border-radius: 28px; }
+  .hero { padding: 24px 20px; gap: 22px; }
+  .hero p { font-size: 16px; }
+  .chip { font-size: 13px; padding: 7px 13px; }
+  .photo img { border-width: 7px; border-radius: 24px; }
+  #kpis { gap: 14px; }
+  .kpi { padding: 16px 14px; border-radius: 26px; }
+  .kpi::after { width: 20px; height: 20px; top: 14px; right: 12px; }
+  .kpi-label { font-size: 13px; padding-right: 22px; }
+  .kpi-value { font-size: 27px; }
+  .kpi-sub { font-size: 12.5px; }
+  .wrap { gap: 22px; }
+  .panel { padding: 20px 16px; }
+  .panel h2 { font-size: 23px; }
+  .metric-btn { font-size: 13px; padding: 8px 13px; }
+  .map-wrap { padding: 8px; border-radius: 22px; }
+  .dc-name { font-size: 28px; }
+  .dc-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .dc-v { font-size: 19px; }
+  .rank-row { grid-template-columns: 28px minmax(0, 104px) minmax(0, 1fr) 32px; gap: 8px; padding: 6px 6px; font-size: 14px; }
+  .rank-num { width: 26px; height: 26px; font-size: 12px; }
+  .rank-bar { height: 16px; }
+  .rank-score { font-size: 16px; }
+  .trend-svg { padding: 8px 2px 2px; border-radius: 18px; }
+  .trend-svg text { font-size: 20px; }
+  footer { padding: 20px 18px; font-size: 13px; }
+  .blob.b1 { width: 220px; height: 220px; left: -110px; }
+  .blob.b2 { width: 170px; height: 170px; right: -70px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .metric-btn:hover, .rank-row:hover, nav a:hover { transform: none; }
+}
+</style>
+</head>
+<body>
+<div class="blobs" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
+<div class="wrap">
+  <nav class="clay">
+    <div class="brand"><span class="brand-dot"></span>Odisha Rooftop Solar</div>
+    <div class="nav-links"><a href="#map">Map</a><a href="#ranking">Priority</a><a href="#trend">Trend</a><a class="all" href="index.html">All designs</a></div>
+  </nav>
+  <header class="hero clay">
+    <div>
+      <h1>Where should Odisha's <span>rooftop solar</span> grow next?</h1>
+      <p>Technical potential from 1.67 crore satellite-detected buildings and NASA sunlight data, compared with PM Surya Ghar adoption in all 30 districts.</p>
+      <div class="chips"><span class="chip">30 districts</span><span class="chip">Real, sourced data</span><span class="chip">District data as on 3 Dec 2026</span></div>
+    </div>
+    <figure class="photo">
+      <img src="shared/bg_solar_house.jpg" alt="A house with solar panels on its roof (illustrative photo, not Odisha)">
+      <figcaption>Illustrative photo</figcaption>
+    </figure>
+  </header>
+  <section id="kpis"></section>
+  <section class="grid2">
+    <div class="panel clay" id="map">
+      <h2>District map</h2><p class="hint">Hover for values, click a district for details.</p>
+      <div id="metrics"></div><div id="mapbox"></div>
+    </div>
+    <div class="panel clay" id="district"></div>
+  </section>
+  <section class="grid2">
+    <div class="panel clay" id="ranking"><h2>Priority ranking</h2><p class="hint">Size-adjusted: districts adopting below what their building stock predicts rise to the top.</p><div id="ranklist"></div></div>
+    <div class="panel clay" id="trend"><h2>Adoption over time</h2><p class="hint">Installations keep rising at about 1,200-1,400 per day.</p><div id="trendbox"></div></div>
+  </section>
+  <footer class="clay" id="sources"></footer>
+</div>
+<script src="shared/data.js"></script>
+<script src="shared/render.js"></script>
+<script>
+  const U = OdishaUI;
+  const select = (n) => U.district(document.getElementById("district"), n);
+  const drawMap = (k) => U.map(document.getElementById("mapbox"), { metric: k, onSelect: select });
+  U.kpis(document.getElementById("kpis"), { cardClass: "clay" });
+  U.metricButtons(document.getElementById("metrics"), drawMap);
+  drawMap("score");
+  select(U.data.districts.find((d) => d.rank === 1).name);
+  U.ranking(document.getElementById("ranklist"), { limit: 12, onSelect: select });
+  U.trend(document.getElementById("trendbox"));
+  U.sources(document.getElementById("sources"));
+</script>
+</body>
+</html>

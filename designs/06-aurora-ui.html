@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odisha Rooftop Solar · Aurora UI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cream: #f8f5ec; --ink: #1d2e22; --ink-soft: #435346; --green: #2a5c38; --sage: #9fc196; --gold: #e2bd5c; --gold-ink: #7d5a00;
+  --card: rgba(255,255,255,.82); --card-border: rgba(255,255,255,.95); --hair: rgba(29,46,34,.1);
+  /* consumed by shared/render.js (ramps must be hex) */
+  --seq-0:#f4f1e1; --seq-1:#dde6c9; --seq-2:#bfd3a8; --seq-3:#98bb85; --seq-4:#6f9f68; --seq-5:#4a7f50; --seq-6:#2a5c38;
+  --gap-neg:#a87400; --gap-mid:#f3f0e4; --gap-pos:#2f6b3a;
+  --line-inst:#2f6b3a; --line-apps:#a87400; --dot-official:#1d2e22; --map-stroke:#ffffff;
+  --grid: rgba(29,46,34,.09); --axis:#55655a;
+}
+* { box-sizing: border-box; }
+html { background: var(--cream); }
+html, body { margin: 0; }
+body { font-family: "Inter", system-ui, sans-serif; color: var(--ink); line-height: 1.5; -webkit-font-smoothing: antialiased; }
+h1, h2, .serif { font-family: "Fraunces", Georgia, serif; font-optical-sizing: auto; }
+
+/* ---------- aurora background ---------- */
+.aurora { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.aurora::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(248,245,236,0) 0%, rgba(248,245,236,.35) 55%, rgba(248,245,236,.6) 100%); }
+.blob { position: absolute; border-radius: 50%; filter: blur(80px); opacity: .7; will-change: transform; }
+.b1 { width: 60vmax; height: 46vmax; left: -18vmax; top: -16vmax; background: #b9d2aa; animation: drift1 38s ease-in-out infinite alternate; }
+.b2 { width: 52vmax; height: 40vmax; right: -16vmax; top: -12vmax; background: #efd592; animation: drift2 46s ease-in-out infinite alternate; }
+.b3 { width: 44vmax; height: 36vmax; left: 24vmax; top: 22vh; background: #f4e6bf; opacity: .8; animation: drift3 52s ease-in-out infinite alternate; }
+.b4 { width: 54vmax; height: 42vmax; right: -20vmax; bottom: -20vmax; background: #a9c9a3; animation: drift1 58s ease-in-out infinite alternate-reverse; }
+.b5 { width: 40vmax; height: 34vmax; left: -14vmax; bottom: -14vmax; background: #e8d9a4; opacity: .6; animation: drift2 44s ease-in-out infinite alternate-reverse; }
+@keyframes drift1 { from { transform: translate3d(0,0,0) scale(1); } to { transform: translate3d(8vmax, 6vmax, 0) scale(1.12); } }
+@keyframes drift2 { from { transform: translate3d(0,0,0) scale(1.05); } to { transform: translate3d(-9vmax, 7vmax, 0) scale(.92); } }
+@keyframes drift3 { from { transform: translate3d(0,0,0) rotate(0deg); } to { transform: translate3d(-6vmax, -5vmax, 0) rotate(25deg); } }
+
+/* ---------- layout ---------- */
+.wrap { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 22px 24px 56px; }
+.card { background: var(--card); border: 1px solid var(--card-border); border-radius: 28px;
+  box-shadow: 0 1px 1px rgba(29,46,34,.04), 0 24px 60px -32px rgba(42,72,46,.35);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+nav { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; padding: 6px 4px 0; }
+.brand { display: flex; align-items: center; gap: 10px; font-family: "Fraunces", Georgia, serif; font-size: 20px; font-weight: 500; }
+.brand em { font-style: italic; color: var(--green); }
+.brand-orb { width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff4cf, #e2bd5c 55%, #9fc196 100%); box-shadow: 0 0 0 5px rgba(255,255,255,.55); }
+.nav-links { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.nav-links a { color: var(--ink-soft); text-decoration: none; font-size: 14px; font-weight: 500; padding: 7px 13px; border-radius: 999px; }
+.nav-links a:hover { color: var(--ink); background: rgba(255,255,255,.6); }
+.nav-links a.all { background: rgba(255,255,255,.85); color: var(--ink); border: 1px solid rgba(29,46,34,.12); }
+
+.hero { text-align: center; padding: 72px 12px 56px; max-width: 900px; margin: 0 auto; }
+.eyebrow { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--green); background: rgba(255,255,255,.7); padding: 6px 14px; border-radius: 999px; margin-bottom: 26px; }
+.hero h1 { font-size: clamp(38px, 6.2vw, 76px); line-height: 1.02; font-weight: 400; letter-spacing: -.02em; margin: 0 0 22px; }
+.hero h1 em { font-style: italic; color: var(--green); font-weight: 500; }
+.hero p { font-size: 18px; color: var(--ink-soft); max-width: 640px; margin: 0 auto; }
+.chips { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
+.chip { font-size: 13px; font-weight: 500; padding: 7px 14px; border-radius: 999px; background: rgba(255,255,255,.78); border: 1px solid rgba(255,255,255,.95); color: var(--ink-soft); box-shadow: 0 6px 18px -12px rgba(42,72,46,.4); }
+
+/* KPI band: one card, four columns */
+#kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 8px; margin-bottom: 26px; }
+.kpi { padding: 22px 24px; position: relative; }
+.kpi + .kpi::before { content: ""; position: absolute; left: 0; top: 22px; bottom: 22px; width: 1px; background: var(--hair); }
+.kpi-label { font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); }
+.kpi-value { font-family: "Fraunces", Georgia, serif; font-size: clamp(32px, 3.4vw, 46px); font-weight: 400; letter-spacing: -.02em; line-height: 1.05; margin: 10px 0 6px; }
+.kpi[data-index="1"] .kpi-value { color: var(--gold-ink); font-style: italic; }
+.kpi[data-index="2"] .kpi-value { color: var(--green); }
+.kpi-sub { font-size: 13px; color: var(--ink-soft); }
+
+.row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 22px; margin-bottom: 26px; }
+.row.alt { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
+.panel { padding: 28px; min-width: 0; }
+.label { font-size: 11px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--green); margin: 0 0 8px; }
+.panel h2 { margin: 0; font-size: 28px; font-weight: 500; letter-spacing: -.01em; line-height: 1.15; }
+.hint { margin: 6px 0 18px; font-size: 14px; color: var(--ink-soft); }
+
+/* metric buttons */
+#metrics { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.metric-btn { font: inherit; font-size: 13px; font-weight: 500; padding: 8px 14px; border-radius: 999px; cursor: pointer;
+  color: var(--ink-soft); background: rgba(255,255,255,.7); border: 1px solid var(--hair); transition: background .2s, color .2s, box-shadow .2s; }
+.metric-btn:hover { color: var(--ink); background: #fff; }
+.metric-btn.active { color: #fff; background: linear-gradient(135deg, #2a5c38, #4a7f50); border-color: transparent; box-shadow: 0 8px 20px -10px rgba(42,92,56,.7); }
+.metric-btn:focus-visible, .rank-row:focus-visible, nav a:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+/* map */
+#map { overflow: hidden; /* keeps the hover tip from widening the page near the right edge */ }
+.map-svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 10px 18px rgba(42,72,46,.16)); }
+.district { cursor: pointer; transition: opacity .2s; }
+.district:hover { opacity: .8; }
+.map-tip { z-index: 5; max-width: 230px; background: rgba(255,255,255,.96); color: var(--ink); border: 1px solid rgba(29,46,34,.08); border-radius: 14px; padding: 9px 12px; font-size: 13px; line-height: 1.4; box-shadow: 0 16px 36px -16px rgba(42,72,46,.45); }
+.map-legend { margin-top: 12px; font-size: 12px; color: var(--ink-soft); }
+.lg-swatch { display: block; height: 8px; border-radius: 999px; }
+.lg-labels { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; }
+
+/* district card */
+#district { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.dc-head { padding: 30px 28px 24px; background: linear-gradient(135deg, rgba(185,210,170,.55), rgba(239,213,146,.5)); display: flex; flex-direction: column; gap: 10px; }
+.dc-name { font-family: "Fraunces", Georgia, serif; font-size: 40px; font-weight: 400; letter-spacing: -.02em; line-height: 1; }
+.dc-tier { align-self: flex-start; font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.85); color: var(--ink-soft); }
+.dc-tier.tier-high { background: var(--green); color: #fff; }
+.dc-tier.tier-medium { background: #fff6d8; color: #4d3a00; }
+.dc-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 28px; border-bottom: 1px solid var(--hair); }
+.dc-stat { padding: 18px 0 16px; min-width: 0; }
+.dc-stat:nth-child(-n+3) { border-bottom: 1px solid var(--hair); }
+.dc-k { display: block; font-size: 12px; color: var(--ink-soft); }
+.dc-v { display: block; font-family: "Fraunces", Georgia, serif; font-size: 24px; margin-top: 2px; }
+.dc-recs { margin: 0; padding: 20px 28px 28px 46px; font-size: 14px; color: var(--ink-soft); }
+.dc-recs li { margin-bottom: 8px; }
+.dc-recs li::marker { color: var(--gold-ink); }
+
+/* ranking */
+.rank-row { display: grid; grid-template-columns: 30px minmax(0, 124px) minmax(0, 1fr) 34px; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 14px; cursor: pointer; font-size: 14px; transition: background .2s; }
+.rank-row:hover, .rank-row:focus-visible { background: rgba(255,255,255,.9); }
+.rank-num { font-family: "Fraunces", Georgia, serif; font-style: italic; font-size: 16px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.rank-name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rank-bar { height: 8px; border-radius: 999px; background: rgba(29,46,34,.07); overflow: hidden; }
+.rank-fill { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #c9b25a, var(--seq-5)); }
+.tier-medium .rank-fill { background: linear-gradient(90deg, #ddcf96, var(--seq-3)); }
+.tier-low .rank-fill { background: linear-gradient(90deg, #ece4c2, var(--seq-2)); }
+.rank-score { text-align: right; font-family: "Fraunces", Georgia, serif; font-size: 17px; font-variant-numeric: tabular-nums; }
+
+/* trend */
+.trend-svg { display: block; width: 100%; height: auto; }
+.trend-svg text { font-family: "Inter", system-ui, sans-serif; font-size: 14px; fill: var(--axis); }
+.trend-legend { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; color: var(--ink-soft); margin-top: 10px; }
+.trend-legend span::before { content: ""; display: inline-block; width: 18px; height: 3px; border-radius: 2px; margin-right: 7px; vertical-align: middle; background: var(--line-inst); }
+.trend-legend .lg-apps::before { background: repeating-linear-gradient(90deg, var(--line-apps) 0 6px, transparent 6px 9px); }
+.trend-legend .lg-off::before { width: 10px; height: 10px; border-radius: 50%; background: var(--dot-official); }
+.col { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.col > #trend { flex: 1; }
+.photo-card { flex: 1; min-height: 200px; margin: 0; position: relative; overflow: hidden; padding: 0; border-width: 4px; }
+.photo-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 44% 70%; display: block; border-radius: 24px; filter: saturate(.85) sepia(.12); }
+.photo-card figcaption { position: absolute; left: 14px; bottom: 14px; right: 14px; width: fit-content; font-size: 12px; background: rgba(255,255,255,.92); color: var(--ink); padding: 6px 12px; border-radius: 999px; }
+
+footer { padding: 26px 30px; font-size: 13px; color: var(--ink-soft); }
+footer h2 { font-size: 20px; font-weight: 500; margin: 0 0 10px; color: var(--ink); }
+.src-list { margin: 0 0 10px; padding-left: 18px; }
+.src-note { margin: 0; }
+
+@media (min-width: 961px) and (max-width: 1200px) {
+  .trend-svg text { font-size: 16px; }
+}
+@media (max-width: 960px) {
+  .row, .row.alt { grid-template-columns: minmax(0, 1fr); }
+  #kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi:nth-child(3)::before { display: none; }
+  .kpi:nth-child(n+3) { border-top: 1px solid var(--hair); }
+}
+@media (max-width: 560px) {
+  .wrap { padding: 16px 16px 40px; }
+  .hero { padding: 44px 0 36px; }
+  .hero p { font-size: 16px; }
+  .eyebrow { font-size: 11px; letter-spacing: .12em; }
+  .card { border-radius: 22px; }
+  .panel { padding: 20px; }
+  .panel h2 { font-size: 24px; }
+  #kpis { padding: 4px; }
+  .kpi { padding: 16px 14px; }
+  .kpi-label { font-size: 11px; letter-spacing: .06em; }
+  .kpi-value { font-size: 28px; }
+  .dc-head { padding: 22px 20px 18px; }
+  .dc-name { font-size: 32px; }
+  .dc-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 20px; }
+  .dc-stat:nth-child(-n+3) { border-bottom: 0; }
+  .dc-stat:nth-child(-n+4) { border-bottom: 1px solid var(--hair); }
+  .dc-recs { padding: 16px 20px 22px 36px; }
+  .rank-row { grid-template-columns: 24px minmax(0, 104px) minmax(0, 1fr) 28px; gap: 8px; padding: 7px 4px; }
+  .metric-btn { font-size: 12px; padding: 7px 11px; }
+  .trend-svg text { font-size: 22px; }
+  footer { padding: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .blob { animation: none !important; }
+  * { transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="aurora" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span><span class="blob b4"></span><span class="blob b5"></span></div>
+<div class="wrap">
+  <nav>
+    <div class="brand"><span class="brand-orb" aria-hidden="true"></span>Odisha <em>Rooftop Solar</em></div>
+    <div class="nav-links"><a href="#map">Map</a><a href="#ranking">Priority</a><a href="#trend">Trend</a><a class="all" href="index.html">All designs</a></div>
+  </nav>
+  <header class="hero">
+    <span class="eyebrow">Rooftop Solar Opportunity Explorer</span>
+    <h1>Where should Odisha's <em>rooftop solar</em> grow next?</h1>
+    <p>Technical potential from 1.67 crore satellite-detected buildings and NASA sunlight data, compared with PM Surya Ghar adoption in all 30 districts.</p>
+    <div class="chips"><span class="chip">30 districts</span><span class="chip">Real, sourced data</span><span class="chip">District data as on 3 Dec 2026</span></div>
+  </header>
+  <section id="kpis" class="card" aria-label="Key figures"></section>
+  <section class="row">
+    <div class="panel card" id="map">
+      <p class="label">Explore</p><h2>District map</h2><p class="hint">Hover for values, click a district for details.</p>
+      <div id="metrics"></div><div id="mapbox"></div>
+    </div>
+    <div class="col">
+      <div class="card" id="district" aria-live="polite"></div>
+      <figure class="card photo-card"><img src="shared/bg_solar_house.jpg" alt="A house roof with solar panels (illustrative photo, not Odisha)"><figcaption>Illustrative rooftop · U.S. DOE, public domain</figcaption></figure>
+    </div>
+  </section>
+  <section class="row alt">
+    <div class="panel card" id="ranking"><p class="label">Priority</p><h2>Priority ranking</h2><p class="hint">Size-adjusted: districts adopting below what their building stock predicts rise to the top.</p><div id="ranklist"></div></div>
+    <div class="col">
+      <div class="panel card" id="trend"><p class="label">Momentum</p><h2>Adoption over time</h2><p class="hint">Installations keep rising at about 1,200-1,400 per day.</p><div id="trendbox"></div></div>
+      <footer class="card"><h2>Sources &amp; assumptions</h2><div id="sources"></div></footer>
+    </div>
+  </section>
+</div>
+<script src="shared/data.js"></script>
+<script src="shared/render.js"></script>
+<script>
+  const U = OdishaUI;
+  const select = (n) => U.district(document.getElementById("district"), n);
+  const drawMap = (k) => U.map(document.getElementById("mapbox"), { metric: k, onSelect: select });
+  U.kpis(document.getElementById("kpis"), { cardClass: "" });
+  U.metricButtons(document.getElementById("metrics"), drawMap);
+  drawMap("score");
+  select(U.data.districts.find((d) => d.rank === 1).name);
+  U.ranking(document.getElementById("ranklist"), { limit: 12, onSelect: select });
+  U.trend(document.getElementById("trendbox"));
+  U.sources(document.getElementById("sources"));
+</script>
+</body>
+</html>
