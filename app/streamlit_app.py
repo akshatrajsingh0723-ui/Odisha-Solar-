@@ -97,14 +97,6 @@ st.markdown(
     "(from 1.67 crore satellite-detected building footprints and NASA solar data) with **actual adoption** "
     "under PM Surya Ghar, district by district, and ranks where action would matter most."
 )
-if basis == "tracker":
-    st.warning(
-        f"District adoption figures come from a **third-party tracker** (as on {meta['tracker']['as_on']}), which reads the "
-        f"national portal. The latest **official** figure is {meta['official_state']['installs']:,} installations "
-        f"(Lok Sabha, as on {meta['official_state']['as_on']}). See *Methods & data* for the plausibility check.",
-        icon="⚠️",
-    )
-
 tab_over, tab_map, tab_rank, tab_profile, tab_methods = st.tabs(
     ["Overview", "Map", "Priority list", "District profile", "Methods & data"])
 
