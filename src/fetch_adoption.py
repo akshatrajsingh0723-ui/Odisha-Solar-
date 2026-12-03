@@ -53,7 +53,12 @@ if "--refresh-tracker" in sys.argv:
     open(snap, "wb").write(r.content)
     print("saved", snap, sha256(r.content))
 
-snap = sorted(glob.glob(f"{OUT}/solentra_odisha_????-??-??.html"))[-1]
+snaps = sorted(glob.glob(f"{OUT}/solentra_odisha_????-??-??.html"))
+if not snaps:
+    print("No local tracker HTML (not redistributed). Using the committed extracted CSVs; "
+          "run with --refresh-tracker to take a new snapshot.")
+    sys.exit(0)
+snap = snaps[-1]
 as_on = re.search(r"(\d{4}-\d{2}-\d{2})", snap).group(1)
 s = open(snap, encoding="utf8", errors="ignore").read()
 tables = re.findall(r"<table.*?</table>", s, flags=re.S)

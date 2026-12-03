@@ -4,6 +4,7 @@ data/raw/*
 # keep the small adoption evidence files (official PDFs, tracker snapshot) under version control
 !data/raw/adoption/
 data/raw/adoption/*.txt
+data/raw/adoption/solentra_odisha_????-??-??.html
 data/raw/adoption/pmsg_home.html
 data/raw/adoption/portal_try.html
 data/raw/adoption/_check.txt

@@ -49,6 +49,9 @@ pd.read_csv("data/processed/nasa_power_districts.csv")[
 # 4. Adoption (district) and the daily state series.
 adoption = pd.read_csv("data/processed/adoption_districts.csv")
 tracker_as_on = str(adoption["as_on"].iloc[0])
+_snap = f"data/raw/adoption/solentra_odisha_{tracker_as_on}.html"
+# The page itself is not committed (third-party, no licence); its SHA-256 is recorded in a .sha256 file next to the CSVs.
+tracker_sha256 = sha256(_snap) if os.path.exists(_snap) else open(_snap + ".sha256").read().split()[0]
 adoption.drop(columns="as_on").to_csv(f"{OUT}/adoption.csv", index=False)
 rows = list(csv.reader(open("data/raw/adoption/solentra_odisha_daily_raw.csv", encoding="utf-8")))[1:]
 num = lambda s: int(re.sub(r"[^\d]", "", s))
@@ -74,7 +77,7 @@ meta = {
         "as_on": tracker_as_on,
         "installs": int(adoption["installs"].sum()), "applications": int(adoption["applications"].sum()),
         "capacity_mw": round(float(adoption["capacity_mw"].sum()), 1), "subsidy_cr": round(float(adoption["subsidy_cr"].sum()), 1),
-        "sha256": sha256(f"data/raw/adoption/solentra_odisha_{tracker_as_on}.html"),
+        "sha256": tracker_sha256,
     },
     "buildings": {
         "source": "Google-Microsoft Open Buildings, combined by VIDA (Google V3 + Microsoft), source.coop",
