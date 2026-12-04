@@ -376,8 +376,8 @@ function tabsHTML(mode) {
 
 function rooftopHTML(a) {
   const D = state.D, P = D.P, meta = D.meta, dd = state.base.districts[a.district], r = a.roofs, h = a.home;
-  let html = `<div class="hero"><div class="big">${num(r.home)} <small>home-size roofs</small></div>
-    <div class="sub">could take solar panels within ${a.r_km} km (plus ${num(r.larger)} larger roofs)</div></div>`;
+  let html = `<div class="hero"><div class="big">${num(r.home)} <small>candidate home-size roofs</small></div>
+    <div class="sub">for solar panels within ${a.r_km} km, plus ${num(r.larger)} larger roofs (an upper bound: not every roof is suitable)</div></div>`;
   if (h.system_kw !== null) {
     html += `<div class="card"><b>A typical home here</b><br>Roof about <b>${num(h.avg_roof_m2)} m²</b> → room for about <b>${num(h.system_kw, 1)} kW</b> of panels
       → <b>${kwh(h.kwh_year)}</b> a year (about ${num(h.kwh_year / 12)} kWh a month).</div>`;
