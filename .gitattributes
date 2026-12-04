@@ -3,3 +3,4 @@
 data/raw/** binary
 *.pdf binary
 app/components/site_picker/vendor/** binary
+site/vendor/** binary

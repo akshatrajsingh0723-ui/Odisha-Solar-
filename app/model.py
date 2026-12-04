@@ -258,7 +258,8 @@ def rooftop_cells(data: dict, p: Params, district: str | None = None, cell_ids=N
     out["roofs_per_km2"] = out["candidates"] / out["cell_km2"]
     out["potential_kwp"] = out["roof_area_m2"] * p.usable_fraction / p.m2_per_kwp
     ghi = data["solar"].set_index("district")["ghi_kwh_m2_day"]
-    out["potential_mwh"] = out["potential_kwp"] * out["district"].map(ghi) * 365 * p.performance_ratio / 1000
+    # astype(float): with no rows (an empty circle), the mapped column would keep the string dtype of `district`
+    out["potential_mwh"] = out["potential_kwp"] * out["district"].map(ghi).astype(float) * 365 * p.performance_ratio / 1000
     osm = data["osm_solar"]
     ox = np.floor((osm["lon"] - gm["lon0"]) / gm["grid_deg"]).astype(int)
     oy = np.floor((osm["lat"] - gm["lat0"]) / gm["grid_deg"]).astype(int)
@@ -290,7 +291,7 @@ def big_roofs(data: dict, p: Params, district: str | None = None) -> pd.DataFram
     b = b[conf_ok & (b["area_in_meters"] >= p.big_roof_min_m2)].copy()
     b["system_kwp"] = b["area_in_meters"] * p.usable_fraction / p.m2_per_kwp
     ghi = data["solar"].set_index("district")["ghi_kwh_m2_day"]
-    b["generation_mwh"] = b["system_kwp"] * b["district"].map(ghi) * 365 * p.performance_ratio / 1000
+    b["generation_mwh"] = b["system_kwp"] * b["district"].map(ghi).astype(float) * 365 * p.performance_ratio / 1000
     b["known_solar_osm"] = known_solar(b, data["osm_solar"], p.osm_match_m)
     b = b.sort_values("area_in_meters", ascending=False)
     b["rank_in_district"] = b.groupby("district").cumcount() + 1

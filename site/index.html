@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Odisha Solar Map</title>
+<meta name="description" content="Interactive map of rooftop and solar farm potential in Odisha: mapped solar, district adoption, and area analysis from open data.">
+<meta name="theme-color" content="#0a0f1c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='7' fill='%23f5b83d'/%3E%3Cg stroke='%23f5b83d' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M16 2v4M16 26v4M2 16h4M26 16h4M6 6l3 3M23 23l3 3M6 26l3-3M23 9l3-3'/%3E%3C/g%3E%3C/svg%3E">
+<!-- Leaflet 1.9.4 (BSD-2-Clause, vendor/LEAFLET-LICENSE.txt), bundled: no CDN at run time. -->
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="map" role="application" aria-label="Map of Odisha. Hover a district or city for details, click to pick a spot, double-click for state totals."></div>
+
+<!-- top-left: name and search -->
+<div class="topbar glass" id="topbar">
+  <div class="brand" title="Odisha Solar Map">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="6.5" fill="var(--sun)"/><g stroke="var(--sun)" stroke-width="2.4" stroke-linecap="round"><path d="M16 3v3.5M16 25.5V29M3 16h3.5M25.5 16H29M6.8 6.8l2.5 2.5M22.7 22.7l2.5 2.5M6.8 25.2l2.5-2.5M22.7 9.3l2.5-2.5"/></g></svg>
+    <span>Odisha <b>Solar</b> Map</span>
+  </div>
+  <div class="search">
+    <svg class="mag" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <input id="q" type="text" placeholder="Search a place, or type lat, lon" autocomplete="off" spellcheck="false"
+           role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list" aria-label="Search a place in Odisha or enter coordinates">
+    <ul class="sugg" id="sugg" role="listbox"></ul>
+  </div>
+</div>
+
+<!-- top-right: tools -->
+<div class="tools" role="toolbar" aria-label="Map tools">
+  <button class="tool glass" id="t-state" title="Odisha totals (or double-click the map)" aria-label="Odisha totals">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  </button>
+  <button class="tool glass" id="t-layers" title="Layers" aria-label="Layers" aria-expanded="false" aria-controls="layers">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+  </button>
+  <button class="tool glass" id="t-theme" title="Light or dark" aria-label="Switch light or dark theme">
+    <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 019.5 4 8.5 8.5 0 1020 14.5z" fill="currentColor"/></svg>
+    <svg class="sunic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g></svg>
+  </button>
+  <button class="tool glass" id="t-about" title="About the data" aria-label="About the data and sources">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.2v.1" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+  </button>
+  <div class="layers glass" id="layers" hidden>
+    <div class="lg-title">Base map</div>
+    <div class="seg" role="radiogroup" aria-label="Base map">
+      <button role="radio" aria-checked="true" data-base="map">Map</button>
+      <button role="radio" aria-checked="false" data-base="sat">Satellite</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="l-solar" checked> <span class="sw"></span> Mapped solar</label>
+    <label class="chk"><input type="checkbox" id="l-cities" checked> <span class="sw"></span> Cities and towns</label>
+    <label class="chk"><input type="checkbox" id="l-subs"> <span class="sw"></span> Substations (OSM)</label>
+  </div>
+</div>
+
+<!-- side sheet: shows only what the user asked for -->
+<aside class="sheet glass" id="sheet" aria-live="polite" hidden>
+  <header class="sh-head">
+    <div class="sh-titles"><div class="sh-kicker" id="sh-kicker"></div><h2 id="sh-title"></h2></div>
+    <button class="x" id="sh-close" aria-label="Close panel (Esc)" title="Close (Esc)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
+  </header>
+  <div class="sh-body" id="sh-body"></div>
+</aside>
+
+<!-- bottom-left: legend -->
+<div class="legend glass" id="legend">
+  <div class="lgd"><span class="k-dot"></span>Solar panels mapped (OpenStreetMap)</div>
+  <div class="lgd"><span class="k-plant"></span>Solar plant mapped (OpenStreetMap)</div>
+  <div class="lgd"><span class="k-city"></span>City or town (hover for solar)</div>
+  <div class="lgd-extra" id="legend-extra"></div>
+</div>
+
+<div class="hint glass" id="hint">Hover a district or city&nbsp;·&nbsp;<b>Click</b> a spot to analyse&nbsp;·&nbsp;<b>Double-click</b> for Odisha</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="loader" id="loader"><div class="spin"></div><span>Loading map data…</span></div>
+
+<script src="vendor/leaflet.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

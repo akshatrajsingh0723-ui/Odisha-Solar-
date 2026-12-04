@@ -8,3 +8,5 @@ src
 *.txt
 !requirements.txt
 .git
+site
+.github

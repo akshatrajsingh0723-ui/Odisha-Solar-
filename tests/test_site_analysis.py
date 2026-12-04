@@ -63,6 +63,20 @@ def test_cells_in_circle_are_the_cells_whose_centre_is_inside():
     assert abs(len(ids) * (0.01 * 111.32) ** 2 * np.cos(np.radians(lat)) - np.pi * r * r) / (np.pi * r * r) < 0.1
 
 
+def test_circle_with_no_roofs_does_not_crash(data):
+    """Regression: an empty circle once crashed in model.rooftop_cells (string dtype times a float)."""
+    gm, p = data["meta"]["rooftop_grid"], model.Params()
+    kept = set(model.rooftop_cells(data, p)["cell_id"])
+    for lat in np.arange(18.0, 22.5, 0.037):
+        for lon in np.arange(81.5, 87.4, 0.041):
+            ids = sa.cells_in_circle(gm, lat, lon, 0.5)
+            if not kept.intersection(ids.tolist()) and sa.locate_district(data["geojson"], lat, lon):
+                a = sa.analyse_area(data, p, lat, lon, 0.5)
+                assert a["ok"] and a["roofs"]["candidates"] == 0 and a["roofs"]["potential_mw"] == 0
+                return
+    pytest.fail("no empty circle found to test")
+
+
 def test_roof_totals_equal_grid_sums(data):
     p = model.Params()
     lat, lon, r = 20.2961, 85.8245, 4.0

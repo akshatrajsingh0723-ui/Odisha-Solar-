@@ -1,4 +1,18 @@
-# Deploy on Render (free plan)
+# Deploy
+
+## Map website: GitHub Pages (free, already set up)
+
+The map website in `site/` is static (HTML, JS, JSON), so it needs no server. GitHub Pages hosts it free for a public repository:
+**https://arnavkotnala.github.io/odisha-solar/**
+- `.github/workflows/pages.yml` publishes `site/` on every push to `main` that changes it (or by hand: Actions → *Deploy map website* → Run workflow).
+- Only `site/` is published. Nothing in `docs/`, `data/` or `app/` goes online through Pages.
+- After changing the app's data or defaults, run `python src/build_site.py`, then `pytest -q` (`tests/test_site_parity.py` fails if
+  `site/data/` is stale), then push.
+- Pages sometimes takes a minute after the workflow finishes. It never sleeps, so there is no wake-up wait before a demo.
+- Map tiles come from tile.openstreetmap.org (OSM tile usage policy: attribution, light use) and the optional satellite view from
+  Esri World Imagery (terms not verified for this use, see DATA.md).
+
+# Streamlit app on Render (free plan, optional)
 
 The code is on GitHub: **https://github.com/arnavkotnala/odisha-solar** (branch `main`).
 The app has no secrets and no environment variables. Everything Render needs is in `render.yaml` and `Dockerfile`.

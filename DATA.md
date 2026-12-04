@@ -78,6 +78,28 @@ The tracker's own observed rate afterwards is **1,239/day** (ratio 1.11). So the
 This check does **not** validate the district split, which no reachable official source publishes. Caveat: the tracker's daily *applications* series is noisy (for example 4,96,090 on 1 Dec, then 4,71,683 on 2 Dec).
 The app offers an "official-anchored" mode that keeps district shares but scales totals to the Lok Sabha figure.
 
+## Map website (`site/`, GitHub Pages)
+
+The website publishes **no new data**. `src/build_site.py` writes `site/data/` from the app's files above, at the default assumptions,
+so each file keeps the licence of what it is derived from:
+
+| File | Derived from | Licence |
+|---|---|---|
+| `cells.json`, `roofs.json` | `rooftop_grid.parquet`, `big_roofs.csv` (building footprints by VIDA) | ODbL v1.0 |
+| `farms.json`, `subs.json` | `farm_patches.csv`, `farm_meta.json` | ODbL v1.0, containing ESA WorldCover (CC BY 4.0) and Copernicus DEM (notice and disclaimer on the page's About panel) |
+| `solar.json`, `cities.json`, `places.json` | OSM snapshots (solar features, place names). `cities.json` adds the count of OSM solar features within 5 km of each city or town | ODbL v1.0 |
+| `districts.json`, `meta.json` | The app's district results (tracker, Lok Sabha figure, NASA POWER, footprints) | As the sources above |
+| `districts.geojson`, `odisha.geojson` | DataMeet boundaries (modified) | CC BY 4.0 |
+
+City hover numbers: installation counts are not published per city, so a city shows the OSM-mapped solar within 5 km and its
+**district** total from the tracker, labelled as such. Nothing is split or estimated per city.
+
+Base maps (loaded by the visitor's browser, not stored):
+- **OpenStreetMap standard tiles** (tile.openstreetmap.org), darkened with a CSS filter in the dark theme. OSM tile usage policy: attribution, no bulk use.
+- **Esri World Imagery** (optional "Satellite" view), attribution "Esri, Maxar, Earthstar Geographics". **UNVERIFIED:** Esri's terms for
+  keyless use of this tile service in a public web page were not read. Remove the Satellite option if they turn out not to allow it.
+- CARTO raster basemaps were not used: they now answer "API key required" (checked 2026-12-04).
+
 ## Held but not used in the app
 
 | Dataset | Why not used |

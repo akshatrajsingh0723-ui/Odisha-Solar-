@@ -8,6 +8,18 @@ district by district. It ranks the 30 districts by priority and suggests an acti
 candidate roofs, and a separate layer screens open land for ground-mounted solar farms (never added to rooftop potential).
 The **Site analysis** tab answers the same question for any point: tap the map, search a place or type coordinates, and press Analyse.
 
+**Live map website: https://arnavkotnala.github.io/odisha-solar/** (free on GitHub Pages; no server, loads instantly).
+A full-screen dark map of the same data with the default assumptions:
+- blue dots are solar panels mapped in OpenStreetMap, and panel icons are mapped solar plants
+- hover a district or city for its numbers, click a district for its stats, double-click for the Odisha totals
+- click any spot and choose **Rooftop solar** (how many home-size and large roofs, a typical home system and its kWh) or
+  **Solar farm** (open land that passes the screening, MW and kWh a year, nearest substation)
+
+The website lives in [`site/`](site/). `python src/build_site.py` writes its data from the app's own Python (`app/model.py`, `app/farms.py`),
+and `tests/test_site_parity.py` checks that the browser's sums equal `app/site_analysis.py` at random points.
+`python tools/check_site.py` drives it in Chromium (hover, click, double-click, both analyses, search, theme, mobile, console errors).
+The Streamlit app below stays the adjustable tool, with every assumption as a slider.
+
 - **Users:** OREDA, the four DISCOMs and the state energy department, deciding where to put subsidies,
   awareness camps, installer capacity and pipeline clearing.
 - **Built on real, sourced data only.** Every input has a row in [DATA.md](DATA.md) with its source and licence.
