@@ -1,5 +1,6 @@
 // Odisha Solar Map: the page. Data: site/data/ (src/build_site.py). Sums inside a circle: analysis.js (tested against Python).
 import { prepare, analyseArea, locateDistrict } from "./analysis.js";
+import { initReview } from "./review.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -19,7 +20,7 @@ const wide = () => window.innerWidth > 760;
 const BOUNDS = [[17.75, 81.35], [22.6, 87.55]];
 const CLICK_DELAY = 260;                       // ms: a double-click must not also drop a pin
 const state = { base: null, D: null, heavy: null, pin: null, radius: 5, mode: null, result: null, selected: null, sheet: null,
-                clickTimer: null, touched: false };
+                clickTimer: null, touched: false, review: false };
 
 // ---------------------------------------------------------------- theme
 const savedTheme = (() => { try { return localStorage.getItem("osm-theme"); } catch { return null; } })();
@@ -64,11 +65,13 @@ function openSheet(kind, kicker, title, html) {
   const s = $("sheet"); s.hidden = false; s.style.animation = "none"; void s.offsetWidth; s.style.animation = "";
   $("sh-body").scrollTop = 0;
   $("t-state").classList.toggle("on", kind === "state"); $("t-about").classList.toggle("on", kind === "about");
+  $("t-review").classList.toggle("on", kind === "review");
 }
 /** Close the panel and clear what it was about (selection, pin, analysis), so nothing stays on the map. */
 function closeSheet() {
+  if (state.sheet === "review" && review) review.exit();
   $("sheet").hidden = true; state.sheet = null;
-  $("t-state").classList.remove("on"); $("t-about").classList.remove("on");
+  $("t-state").classList.remove("on"); $("t-about").classList.remove("on"); $("t-review").classList.remove("on");
   selectDistrict(null); showStateOutline(false); clearAnalysis(); clearPin();
 }
 $("sh-close").addEventListener("click", closeSheet);
@@ -77,9 +80,9 @@ $("sh-close").addEventListener("click", closeSheet);
 const getJSON = (f) => fetch(`data/${f}`).then((r) => { if (!r.ok) throw new Error(`${f}: HTTP ${r.status}`); return r.json(); });
 
 async function loadBase() {
-  const [meta, districts, geo, odisha, solar, cities] = await Promise.all(
-    ["meta.json", "districts.json", "districts.geojson", "odisha.geojson", "solar.json", "cities.json"].map(getJSON));
-  state.base = { meta, districts, geo, odisha, solar, cities };
+  const [meta, districts, geo, odisha, solar, cities, solarGeom] = await Promise.all(
+    ["meta.json", "districts.json", "districts.geojson", "odisha.geojson", "solar.json", "cities.json", "solar_geom.json"].map(getJSON));
+  state.base = { meta, districts, geo, odisha, solar, cities, solarGeom };
 }
 function loadHeavy() {
   if (!state.heavy) {
@@ -141,24 +144,50 @@ const PLANT_SVG = `<svg viewBox="0 0 28 28" width="26" height="26"><rect x="1" y
 <path d="M6 19l3-10h13l-3 10z" fill="#3aa0ff"/><path d="M10.3 14h10.4M14 9l-2 10M18 9l-2 10" stroke="#0d1b33" stroke-width="1.3"/>
 <path d="M12 19v4M17 19v4" stroke="#3aa0ff" stroke-width="1.6"/></svg>`;
 const plantIcon = L.divIcon({ className: "plant-ic", html: PLANT_SVG, iconSize: [26, 26], iconAnchor: [13, 13] });
-let solarLayer = null, cityLayer = null, subsLayer = null;
+let solarLayer = null, cityLayer = null, subsLayer = null, review = null;
 
 const osmLink = (s) => `https://www.openstreetmap.org/${s.type}/${s.id}`;
+const POS_NOTE = { o: "Point inside the feature's own OpenStreetMap outline.",
+                   b: "OpenStreetMap gives no outline, so this is the middle of its bounding box: it can sit beside the panels.",
+                   h: "Position corrected by hand on satellite imagery (see the corrections file)." };
+const solarMarkers = new Map();   // "type/id" -> {row, marker, outline}
+let solarOutlines = null;
 function drawSolar() {
-  const { solar, meta } = state.base, names = meta.districts;
+  const { solar, meta, solarGeom } = state.base, names = meta.districts;
   const rows = solar.rows.map((r) => Object.fromEntries(solar.cols.map((k, i) => [k, r[i]])));
+  const bySite = new Map();
+  for (const s of rows) if (s.kind === "plant" && s.site != null) bySite.set(s.site, [...(bySite.get(s.site) || []), s]);
   solarLayer = L.layerGroup();
+  // outlines first (below the icons): the real shape of each plant or panel array, from OpenStreetMap
+  const kindOf = new Map(rows.map((s) => [`${s.type}/${s.id}`, s.kind]));
+  solarOutlines = L.geoJSON(solarGeom, {
+    pane: "solar", interactive: false,
+    style: (f) => (kindOf.get(`${f.properties.type}/${f.properties.id}`) === "plant"
+      ? { color: "#3aa0ff", weight: 1.6, fillColor: "#3aa0ff", fillOpacity: 0.18, className: "solar-outline" }
+      : { color: "#7cc4ff", weight: 1, fillColor: "#3aa0ff", fillOpacity: 0.35, className: "solar-outline" }),
+  });
+  solarLayer.addLayer(solarOutlines);
   for (const s of rows) {
+    const site = s.kind === "plant" && s.site != null ? bySite.get(s.site) : null;
+    const parts = site ? site.length : 1;
     const label = s.kind === "plant" ? "Solar plant" : "Solar panels";
-    const html = `<div class="tt">${label}${s.name ? ": " + esc(s.name) : ""}</div><div class="ts">${esc(names[s.d])} · mapped in OpenStreetMap · click for link</div>`;
-    const popup = `<b>${label}</b>${s.name ? "<br>" + esc(s.name) : ""}<br><span class="note">${esc(names[s.d])} district · ${s.lat.toFixed(5)}, ${s.lon.toFixed(5)}</span><br>
-      <a href="${osmLink(s)}" target="_blank" rel="noopener">Open in OpenStreetMap ↗</a>`;
+    const size = s.m2 ? ` · ${s.m2 >= 1e4 ? num(s.m2 / 1e4, 1) + " ha" : num(s.m2) + " m²"} outline` : "";
+    const html = `<div class="tt">${label}${s.name ? ": " + esc(s.name) : ""}</div><div class="ts">${esc(names[s.d])}${size}${parts > 1 ? ` · mapped as ${parts} parts` : ""} · OpenStreetMap · click for link</div>`;
+    const popup = `<b>${label}</b>${s.name ? "<br>" + esc(s.name) : ""}<br><span class="note">${esc(names[s.d])} district · ${s.lat.toFixed(5)}, ${s.lon.toFixed(5)}${size}</span>
+      <br><span class="note">${esc(POS_NOTE[s.pos] || "")}</span><br>
+      ${s.type === "manual" ? "" : `<a href="${osmLink(s)}" target="_blank" rel="noopener">Open in OpenStreetMap ↗</a>`}`;
+    // one icon per plant site: a plant mapped as several polygons gets its icon on the largest part only
+    if (site && parts > 1 && s !== site.reduce((a, b) => ((b.m2 || 0) > (a.m2 || 0) ? b : a))) {
+      solarMarkers.set(`${s.type}/${s.id}`, { row: s, marker: null });
+      continue;
+    }
     const m = s.kind === "plant"
       ? L.marker([s.lat, s.lon], { icon: plantIcon, pane: "solar", riseOnHover: true, keyboard: false })
       : L.circleMarker([s.lat, s.lon], { pane: "solar", bubblingMouseEvents: false, radius: 4.5, weight: 1.5, color: "#bfe0ff",
                                          fillColor: "#3aa0ff", fillOpacity: 1, className: "solar-dot" });
     m.bindTooltip(html, tip()).bindPopup(popup);
-    m.feature = { kind: s.kind };
+    m.feature = { kind: s.kind, type: s.type, id: s.id };
+    solarMarkers.set(`${s.type}/${s.id}`, { row: s, marker: m });
     solarLayer.addLayer(m);
   }
   solarLayer.addTo(map);
@@ -203,13 +232,13 @@ async function drawSubs(on) {
 // ---------------------------------------------------------------- click / double-click
 const inOdisha = (lat, lon) => locateDistrict(state.base.geo, lat, lon);
 map.on("click", (e) => {
-  if (!state.base) return;
+  if (!state.base || state.review) return;   // review mode handles its own clicks (review.js)
   clearTimeout(state.clickTimer);
   state.clickTimer = setTimeout(() => { firstUse(); pickPoint(e.latlng.lat, e.latlng.lng); }, CLICK_DELAY);
 });
 map.on("dblclick", (e) => {
   clearTimeout(state.clickTimer);
-  if (!state.base) return;
+  if (!state.base || state.review) return;
   firstUse();
   if (!inOdisha(e.latlng.lat, e.latlng.lng)) { toast("Double-click inside Odisha to see the state totals."); return; }
   showState();
@@ -533,13 +562,15 @@ function showAbout() {
 // ---------------------------------------------------------------- tools
 $("t-state").addEventListener("click", () => { firstUse(); if (state.sheet === "state") closeSheet(); else showState(); });
 $("t-about").addEventListener("click", () => { if (state.sheet === "about") closeSheet(); else showAbout(); });
+$("t-review").addEventListener("click", () => { firstUse(); if (state.sheet === "review") closeSheet(); else { closeSheet(); review.enter(); } });
 $("t-layers").addEventListener("click", () => {
   const p = $("layers"), open = p.hidden; p.hidden = !open; $("t-layers").setAttribute("aria-expanded", String(open));
 });
-document.querySelectorAll("[data-base]").forEach((b) => b.addEventListener("click", () => {
-  document.querySelectorAll("[data-base]").forEach((x) => x.setAttribute("aria-checked", String(x === b)));
-  if (b.dataset.base === "sat") { map.removeLayer(baseMap); baseSat.addTo(map); } else { map.removeLayer(baseSat); baseMap.addTo(map); }
-}));
+function setBase(which) {
+  document.querySelectorAll("[data-base]").forEach((x) => x.setAttribute("aria-checked", String(x.dataset.base === which)));
+  if (which === "sat") { map.removeLayer(baseMap); baseSat.addTo(map); } else { map.removeLayer(baseSat); baseMap.addTo(map); }
+}
+document.querySelectorAll("[data-base]").forEach((b) => b.addEventListener("click", () => setBase(b.dataset.base)));
 $("l-solar").addEventListener("change", (e) => { if (solarLayer) { if (e.target.checked) solarLayer.addTo(map); else map.removeLayer(solarLayer); } });
 $("l-cities").addEventListener("change", (e) => { if (cityLayer) { if (e.target.checked) cityLayer.addTo(map); else map.removeLayer(cityLayer); } });
 $("l-subs").addEventListener("change", (e) => { drawSubs(e.target.checked).catch(() => toast("Substations could not load.")); });
@@ -547,6 +578,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || document.activeElement === $("q")) return;
   if (!$("layers").hidden) { $("layers").hidden = true; $("t-layers").setAttribute("aria-expanded", "false"); return; }
   if (state.popupOpen) { map.closePopup(); return; }   // (a closing popup stays in the DOM while it fades, so track it)
+  if (state.review) { review.escape(); return; }       // Esc cancels the current review step, never the whole review
   if (state.sheet) closeSheet();
 });
 document.addEventListener("mousedown", (e) => {
@@ -638,9 +670,11 @@ q.addEventListener("blur", () => setTimeout(closeSugg, 120));
     return;
   }
   drawDistricts(); drawSolar(); drawCities();
+  review = initReview({ map, state, $, esc, toast, openSheet, closeSheet, setBase, getJSON, tip, solarMarkers,
+                        solarLayer: () => solarLayer, showSolar: (on) => { if (on && $("l-solar").checked) solarLayer.addTo(map); else map.removeLayer(solarLayer); } });
   $("loader").classList.add("done");
   // fetch the analysis data in the background so the first analysis is instant
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 600));
   idle(() => { loadHeavy().catch(() => {}); loadPlaces(); });
-  window.__solarMap = { map, state, ready: () => loadHeavy() };   // used by the browser test
+  window.__solarMap = { map, state, solarMarkers, ready: () => loadHeavy() };   // used by the browser test
 })();

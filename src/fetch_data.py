@@ -18,6 +18,7 @@ STEPS = [
     ["src/process_vida.py"],      # stream-aggregate footprints to district x area x confidence bins
     ["src/process_rooftop_grid.py"],  # same footprints -> ~1 km grid of candidate roofs + largest roofs per district
     ["src/fetch_osm_solar.py"] + (["--refresh"] if "--refresh-osm" in sys.argv else []),  # mapped solar (ODbL)
+    ["src/fetch_osm_solar_geom.py"] + (["--refresh"] if "--refresh-osm" in sys.argv else []),  # their outlines (ODbL)
     ["src/fetch_nasa_power.py"],
     ["src/fetch_adoption.py"] + (["--refresh-tracker"] if "--refresh-tracker" in sys.argv else []),
     ["src/clean_adoption.py"],

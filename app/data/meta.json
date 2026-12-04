@@ -49,6 +49,11 @@
   "by_kind": {
    "other": 263,
    "plant": 63
-  }
+  },
+  "outlines_snapshot": "osm_solar_geom_odisha_2026-12-04.json",
+  "outlines_sha256": "0dbc7d1356149d237955f49304676851229417a5234bcb92f34cd0975e25f83e",
+  "position": "a point inside each feature's own OSM outline (shapely representative_point); bounding-box centre where OSM has no closed outline",
+  "hand_corrections": 0,
+  "corrections_file": "data/corrections/solar_corrections.csv"
  }
 }

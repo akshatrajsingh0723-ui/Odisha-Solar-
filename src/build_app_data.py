@@ -73,12 +73,11 @@ grid.sort_values(["district", "cell_id", "area_cls", "conf_cls"]).to_parquet(
     f"{OUT}/rooftop_grid.parquet", index=False, compression="zstd", compression_level=19)
 pd.read_csv("data/processed/big_roofs.csv").to_csv(f"{OUT}/big_roofs.csv", index=False)
 grid_meta = json.load(open("data/processed/rooftop_grid_meta.json"))
-osm = pd.read_csv("data/processed/osm_solar_odisha.csv")
-_pts = gpd.GeoDataFrame(osm, geometry=gpd.points_from_xy(osm["lon"], osm["lat"]), crs=4326)
-_dist = gpd.read_file("data/processed/odisha_districts_2011.geojson")[["DISTRICT", "geometry"]].to_crs(4326)
-osm = gpd.sjoin(_pts, _dist, how="left", predicate="within").rename(columns={"DISTRICT": "district"})
-osm = pd.DataFrame(osm.drop(columns=["geometry", "index_right"]))
-osm.to_csv(f"{OUT}/osm_solar.csv", index=False)
+# Points moved inside each feature's own outline, plant sites grouped, hand corrections applied (src/solar_positions.py).
+import sys  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import solar_positions  # noqa: E402
+osm = solar_positions.build(OUT)
 osm_snap = sorted(f for f in os.listdir("data/raw/osm") if re.fullmatch(r"osm_solar_odisha_\d{4}-\d\d-\d\d\.json", f))[-1]
 
 # 6. Metadata: official anchors and provenance (shown in the app's Methods tab).
@@ -112,6 +111,7 @@ meta = {
         "snapshot": osm_snap, "as_on": osm_snap[-15:-5],
         "sha256": sha256(f"data/raw/osm/{osm_snap}"),
         "features": int(len(osm)), "by_kind": {k: int(v) for k, v in osm["kind"].value_counts().items()},
+        **solar_positions.provenance(),
     },
 }
 json.dump(meta, open(f"{OUT}/meta.json", "w"), indent=1)

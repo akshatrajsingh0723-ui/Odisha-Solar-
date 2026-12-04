@@ -14,7 +14,10 @@ Files (compact: arrays of columns, short keys), all under site/data/:
   cells.json       rooftop grid (0.01 deg, about 1.1 km): candidate roofs, home-size roofs, roof m2, home roof m2
   roofs.json       the listed large roofs (300 largest >= 500 m2 per district, after the default filters)
   farms.json       every open-land patch (default land basis) with the default screening verdict
-  solar.json       solar features mapped in OpenStreetMap
+  solar.json       solar features mapped in OpenStreetMap (point inside each outline, plant site, position source)
+  solar_geom.json  outlines of those features (and hand-drawn ones from data/corrections/solar_corrections.csv)
+  review.json      for the map's Review mode: the validation samples' id columns, the label vocabularies and column
+                   orders (src/validation_common.py), and the correction file's columns (src/solar_positions.py)
   subs.json        OSM substations (as used by the app for the nearest-substation distance)
   cities.json      cities and towns (OSM) with the OSM-mapped solar within 5 km
   places.json      every OSM place name in Odisha, for search - copied from the app's site picker
@@ -34,6 +37,10 @@ sys.path.insert(0, str(ROOT / "app"))
 import farms  # noqa: E402
 import model  # noqa: E402
 import site_analysis as sa  # noqa: E402
+
+sys.path.insert(0, str(ROOT / "src"))
+import solar_positions  # noqa: E402
+import validation_common as vc  # noqa: E402
 
 OUT = ROOT / "site" / "data"
 PICKER = ROOT / "app" / "components" / "site_picker"
@@ -141,10 +148,20 @@ def build(out: Path = OUT) -> dict:
 
     # ---- OSM solar features and substations ----
     osm = data["osm_solar"]
-    _dump({"cols": ["lat", "lon", "kind", "name", "type", "id", "d"],
+    # pos: where the point comes from. o = inside the feature's own OSM outline, b = OSM bounding-box centre (no outline),
+    # h = corrected by hand (data/corrections/solar_corrections.csv). site: plant polygons of one plant share a site number.
+    pos = {"osm_outline": "o", "osm_bbox_centre": "b", "hand": "h"}
+    _dump({"cols": ["lat", "lon", "kind", "name", "type", "id", "d", "site", "pos", "m2"],
            "rows": [[_r(o.lat, 6), _r(o.lon, 6), "plant" if o.kind == "plant" else "panels",
-                     "" if pd.isna(o.name) else str(o.name), str(o.osm_type), int(o.osm_id), didx[o.district]]
+                     "" if pd.isna(o.name) else str(o.name), str(o.osm_type), int(o.osm_id), didx[o.district],
+                     int(o.site_id) if pd.notna(o.site_id) else None, pos[o.pos_src],
+                     _r(o.area_m2, 0) if pd.notna(o.area_m2) else None]
                     for o in osm.itertuples()]}, out / "solar.json")
+    # outlines of the OSM solar features (and hand-drawn ones), 6 decimals (about 0.1 m)
+    geom = json.loads((ROOT / "app" / "data" / "osm_solar_geom.geojson").read_text(encoding="utf-8"))
+    _dump({"type": "FeatureCollection", "features": [
+        {"type": "Feature", "properties": {"type": f["properties"]["osm_type"], "id": f["properties"]["osm_id"]},
+         "geometry": f["geometry"]} for f in geom["features"]]}, out / "solar_geom.json")
     subs = fd["substations"]
     _dump({"cols": ["lat", "lon", "kv", "name"],
            "rows": [[_r(s.lat, 5), _r(s.lon, 5), _r(s.kv, 1) if pd.notna(s.kv) else None, "" if pd.isna(s.name) else str(s.name)]
@@ -202,6 +219,16 @@ def build(out: Path = OUT) -> dict:
     shutil.copyfile(PICKER / "places.json", out / "places.json")
     _dump({"cols": ["name", "alt", "lat", "lon", "kind", "d", "osm_panels", "osm_plants"], "rows": cities(places, osm)},
           out / "cities.json")
+    # ---- Review mode: what to label and how (no labels: the labels are made in the browser and downloaded as CSV) ----
+    def sample(path, id_cols):
+        df = vc.read_sample(path)
+        return {"cols": id_cols, "rows": df[id_cols].values.tolist()}
+    _dump({"roof": {"sample": sample(vc.ROOF_CSV, vc.ROOF_ID_COLUMNS), "columns": vc.ROOF_COLUMNS,
+                    "labels": {k: list(v) for k, v in vc.ROOF_LABELS.items()}},
+           "farm": {"sample": sample(vc.FARM_CSV, vc.FARM_ID_COLUMNS), "columns": vc.FARM_COLUMNS,
+                    "labels": {k: list(v) for k, v in vc.FARM_LABELS.items()}},
+           "corrections": {"columns": solar_positions.CORR_COLUMNS, "actions": list(solar_positions.ACTIONS),
+                           "kinds": list(solar_positions.KINDS)}}, out / "review.json")
     return {"cells": len(cells), "roofs": len(big), "farms": len(rows), "solar": len(osm), "subs": len(subs)}
 
 

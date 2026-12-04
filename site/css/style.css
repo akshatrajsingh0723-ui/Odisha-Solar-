@@ -203,3 +203,30 @@ ul.recs { margin: 6px 0; padding-left: 18px; } ul.recs li { margin: 4px 0; }
   .legend { display: none; } .hint { white-space: normal; width: calc(100vw - 40px); text-align: center; bottom: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---------------------------------------------------------------- review mode (site/js/review.js) */
+.tool.on { border-color: var(--sun); color: var(--sun); }
+.btn { color: var(--text); }
+.btn.primary { background: var(--sun); color: #1a1405; border-color: var(--sun); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn[aria-pressed="true"] { border-color: var(--sun); color: var(--sun); }
+.rv-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; background: var(--glass-2); border: 1px solid var(--line);
+  border-radius: 10px; padding: 3px; margin-bottom: 12px; }
+.rv-tabs button { border: 0; background: none; border-radius: 7px; padding: 7px 4px; cursor: pointer; color: var(--muted); font-weight: 600; font-size: 12.5px; }
+.rv-tabs button[aria-selected="true"] { background: var(--sun); color: #1a1405; }
+.rv-row { display: flex; flex-wrap: wrap; gap: 7px; margin: 9px 0; }
+.rv-f { display: grid; gap: 4px; margin: 9px 0; font-size: 12.5px; color: var(--muted); }
+.rv-f input, .rv-f select { padding: 7px 9px; border-radius: 8px; border: 1px solid var(--line); background: var(--glass-2); color: var(--text); font: inherit; font-size: 13.5px; }
+.rv-f input:focus, .rv-f select:focus { outline: 2px solid var(--sun); outline-offset: 0; }
+.rv-q { margin: 10px 0; } .rv-q > span { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 5px; text-transform: capitalize; }
+.rv-seg { display: flex; flex-wrap: wrap; gap: 5px; }
+.rv-seg button { border: 1px solid var(--line); background: var(--glass-2); color: var(--text); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+.rv-seg button[aria-checked="true"] { background: var(--sun); border-color: var(--sun); color: #1a1405; font-weight: 600; }
+.rv-h { font-size: 13px; margin: 16px 0 6px; color: var(--muted); }
+.rv-list { margin: 0; padding-left: 20px; font-size: 12.5px; } .rv-list li { margin: 4px 0; }
+.x-s { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 15px; padding: 0 4px; }
+.x-s:hover { color: var(--text); }
+.sh-body code { font-size: 11.5px; background: var(--glass-2); padding: 1px 4px; border-radius: 4px; }
+.reviewing .hint { display: none; }
+.leaflet-container.drawing { cursor: crosshair; }
+.solar-outline { pointer-events: none; }

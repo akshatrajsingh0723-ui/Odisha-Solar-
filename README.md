@@ -105,6 +105,7 @@ pytest -q
 | Solar resource (NASA POWER, 30 points) | `src/fetch_nasa_power.py` | `data/processed/nasa_power_districts.csv` |
 | Footprints to a ~1 km grid and the largest roofs per district (streamed) | `src/process_rooftop_grid.py` | `data/processed/rooftop_grid.parquet`, `big_roofs.csv` |
 | Solar mapped in OpenStreetMap (dated Overpass snapshot + `.sha256`) | `src/fetch_osm_solar.py` (`--refresh` for a new snapshot) | `data/raw/osm/`, `data/processed/osm_solar_odisha.csv` |
+| Outlines of those features (dated snapshot + `.sha256`), points moved inside them, hand corrections applied | `src/fetch_osm_solar_geom.py`, `src/solar_positions.py` (also run by `build_app_data.py`) | `data/processed/osm_solar_geom.geojson`, `app/data/osm_solar.csv`, `app/data/osm_solar_geom.geojson` |
 | Adoption (official PDFs hash-verified, tracker snapshot parsed) | `src/fetch_adoption.py`, `src/clean_adoption.py` | `data/processed/adoption_districts.csv` |
 | App bundle | `src/build_app_data.py` | `app/data/*` |
 | Solar farm sources: land cover, elevation, OSM grid, water and protected areas (hashed) | `src/fetch_worldcover.py`, `src/fetch_dem.py`, `src/fetch_osm_power.py`; evidence documents `src/farm_sources.py --fetch` | `data/raw/worldcover/`, `data/raw/dem/`, `data/raw/osm_power/` |
@@ -187,6 +188,12 @@ python src/sample_validation.py check   # the CSVs in docs/validation/ are exact
 python src/validation_report.py         # labels -> app/data/validation_summary.json
 ```
 Labelling rules: [`docs/validation/LABELLING_GUIDE.md`](docs/validation/LABELLING_GUIDE.md).
+
+**Review mode on the map website** (pencil button): label the samples on satellite imagery, one row at a time in draw order, with the
+mapped solar hidden; and correct solar plant positions (move, redraw the outline, mark as not solar, add a missing one). It is
+human-only: no model labels anything. Work stays in the browser until downloaded as CSV in the exact project format:
+`docs/validation/*_sample.csv`, or rows for `data/corrections/solar_corrections.csv` (checked by `src/solar_positions.py`: every row
+needs the checker's initials and a reason).
 
 ## Limitations
 

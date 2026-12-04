@@ -41,6 +41,21 @@ and `tests/test_validation.py` checks them against the seed.
    - `ground_solar`: panels on the ground, not on a roof
    - `cloud`, `shadow`, `low_res`
 
+## Labelling on the project's map (Review mode)
+The map website has a **Review** button (pencil, top right). It opens the satellite view and a panel with three tabs:
+- **Label roofs / Label farm land:** goes through `roof_sample.csv` / `farm_sample.csv` in order. It flies to each row and draws a
+  dashed ring the size of the outline. It shows only the allowed values for each label and hides the mapped OSM solar while you
+  label (rule 4). Rows must be done in order (rule 3). **Download** gives the whole file in the exact column order, with the id
+  columns unchanged. Put it in `docs/validation/` in place of the old file, then run the report.
+- **Fix plants:** moves a solar plant marker that sits beside its panels, draws a better outline, marks a feature that is not solar,
+  or adds one that OpenStreetMap is missing. **Download** gives rows for `data/corrections/solar_corrections.csv`. Then run
+  `python src/solar_positions.py` and `python src/build_site.py`, and check with `pytest -q`.
+- The page keeps your work in this browser only (localStorage) until you download it. It sends nothing anywhere and stores no imagery.
+- The satellite layer is Esri World Imagery. It shows **no capture date**, so write `unknown` unless another viewer shows the date
+  for the same spot. Esri's terms for this use are not verified yet (DATA.md). Rule 1 still applies: look, don't copy.
+- Esri's sharpness varies across rural Odisha. Where the roof is a blur at the closest zoom, the right label is `unsure` / `unclear`,
+  or check the same spot in a viewer with sharper imagery and write that viewer in `imagery`.
+
 ## Opening a site
 Type the `lat, lon` pair from the row into the viewer's search box (for example `20.253887, 86.612754`).
 For a Google Maps link, use `https://www.google.com/maps/search/?api=1&query=LAT,LON`, switch to satellite view and stay there
