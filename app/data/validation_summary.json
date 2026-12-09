@@ -24,6 +24,7 @@
     "metal_sheet": 0,
     "tile": 0,
     "thatch": 0,
+    "greenhouse": 0,
     "unclear": 0
    },
    "label_panels_visible": {
@@ -37,9 +38,9 @@
   "imagery_date_unknown": 0,
   "checkers": 0,
   "checked_on": null,
-  "population_size": 8727,
+  "population_size": 7285,
   "sample_file": "docs/validation/roof_sample.csv",
-  "sample_sha256": "64b60d03269c2cf00ee06dafe26baece37eb6da1e4da1adf7979af1af38e512d",
+  "sample_sha256": "f7efbecfa0654ebd2acca8ce9d1abad1673a6eff14eaa7e118cd0011d4482a99",
   "panels_on_unmapped_roofs": {
    "definition": "sampled roofs labelled as real buildings with known_solar_osm == False (default settings); share with label_panels_visible == 'yes' ('unclear' counts as no)",
    "n": 0,
@@ -53,7 +54,7 @@
    "mapped_buildings_in_sample": 0,
    "mapped_with_panels_visible": 0,
    "population_flagged_known_solar": 1,
-   "population_size": 8727
+   "population_size": 7285
   }
  },
  "farms": {

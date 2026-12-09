@@ -116,6 +116,31 @@ def test_every_filter_is_monotonic(fd, solar, field, loose, tight, basis):
     assert b <= a and len(b) < len(a)
 
 
+def test_cropland_cap_is_monotonic_and_respected(fd, solar):
+    base = replace(farms.FarmParams(), max_slope_pct=20.0, max_substation_km=50.0, exclude_protected=False,
+                   min_dist_solar_plant_km=0.0)
+    prev = None
+    for cap in [50.0, 20.0, 10.0, 5.0, 0.0]:
+        s = farms.screen(fd["patches"], replace(base, max_crop_share_pct=cap), solar, 0.75)
+        assert (s["share_crop_pct"] <= cap).all()
+        cur = set(s["patch_id"])
+        assert prev is None or cur <= prev
+        prev = cur
+    assert len(ids(fd["patches"], replace(base, max_crop_share_pct=5.0), solar)) < len(
+        ids(fd["patches"], replace(base, max_crop_share_pct=20.0), solar))
+
+
+def test_cropland_cap_does_not_apply_to_agrivoltaic_basis(fd, solar):
+    base = replace(farms.FarmParams(), land_basis="open+crop")
+    assert ids(fd["patches"], replace(base, max_crop_share_pct=0.0), solar) == ids(
+        fd["patches"], replace(base, max_crop_share_pct=50.0), solar)
+
+
+def test_default_candidates_are_not_mostly_farmland(fd, solar):
+    s = farms.screen(fd["patches"], farms.FarmParams(), solar, 0.75)
+    assert len(s) > 0 and (s["share_crop_pct"] <= farms.FarmParams().max_crop_share_pct).all()
+
+
 def test_filter_sweeps_never_grow(fd, solar):
     p = fd["patches"]
     prev = None
@@ -179,7 +204,8 @@ def test_screen_does_not_mutate_input_and_rejects_unknown_basis(fd, solar):
 
 def test_farm_params_fields_and_district_totals(fd, solar):
     assert set(farms.FarmParams().as_dict()) == {"min_area_ha", "max_slope_pct", "max_substation_km", "land_basis",
-                                                 "exclude_protected", "min_dist_solar_plant_km", "ha_per_mw"}
+                                                 "max_crop_share_pct", "exclude_protected", "min_dist_solar_plant_km",
+                                                 "ha_per_mw"}
     s = farms.screen(fd["patches"], farms.FarmParams(max_substation_km=50), solar, 0.75)
     order = solar["district"].tolist()
     t = farms.district_totals(s, order)
@@ -220,6 +246,10 @@ def test_app_farm_tab_and_controls():
     at.slider(key="farm_ha_per_mw").set_value(3.0).run()
     assert not at.exception, at.exception
     assert _metric(at, "Indicative capacity") != mw0
+    mw1 = _metric(at, "Indicative capacity")
+    at.slider(key="farm_max_crop").set_value(30.0).run()  # looser cropland cap: more patches pass
+    assert not at.exception, at.exception
+    assert _metric(at, "Indicative capacity") != mw1
     # hard rule: farm MW is a separate metric, so no farm control may move a rooftop number
     at.radio(key="farm_basis").set_value("open+crop").run()
     at.slider(key="farm_max_sub").set_value(50.0).run()

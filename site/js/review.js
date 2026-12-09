@@ -16,11 +16,11 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode: kept until reload */ } };
 
 /** CSV text: quote a field only when it needs it (comma, quote, newline), like Python's csv module. */
-function toCSV(cols, rows) {
+export function toCSV(cols, rows) {
   const f = (v) => { const s = String(v ?? ""); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   return [cols.join(","), ...rows.map((r) => cols.map((c) => f(r[c])).join(","))].join("\n") + "\n";
 }
-function download(name, text) {
+export function download(name, text) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
   a.download = name; document.body.appendChild(a); a.click();

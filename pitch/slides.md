@@ -12,7 +12,7 @@ title: Odisha Rooftop Solar Opportunity Explorer
 
 **Where should rooftop solar adoption be accelerated, district by district and roof by roof?**
 
-Odisha Energy Innovathon 2027 · draft · numbers from app commit 0564edf (base 109a05f), tracker as on 3 Dec 2026, generated 4 Dec 2026
+Odisha Energy Innovathon 2027 · draft · numbers from app commit 00afa96 + 7 uncommitted model/data file(s) (base 109a05f), tracker as on 3 Dec 2026, generated 5 Dec 2026
 
 <!-- Say: we built a decision tool for OREDA and the DISCOMs from public data only, and we check on random samples how often
      its site lists are right (results on the validation slide). -->
@@ -67,7 +67,7 @@ Odisha Energy Innovathon 2027 · draft · numbers from app commit 0564edf (base 
 - **Homes:** 94.7% of them are home-size (under 200 m²) and hold 80.5% of the roof area.
   → The densest clusters are where one camp or vendor visit reaches the most households.
 - **Large roofs:** Odisha has 43,827 candidate roofs of at least 500 m² (about 1,885 MWp, upper bound).
-  The app lists the 300 largest per district (27 of 30 districts reach that cap): 8,727 roofs, about 823 MWp, with coordinates and map links.
+  The app lists the 300 largest per district (27 of 30 districts reach that cap): 7,285 roofs, about 744 MWp, with coordinates and map links.
   → Likely schools, offices, hospitals and sheds, but the data has no building type: check each one on imagery first.
 - OpenStreetMap marks only **1** of the listed roofs as already having solar (within 15 m). **"No solar mapped" is not "no panels".**
 
@@ -75,7 +75,7 @@ Odisha Energy Innovathon 2027 · draft · numbers from app commit 0564edf (base 
 
 ## Solar farm screening (a separate layer)
 
-- With the default sidebar settings, 1,035 candidate patches of open land (shrub, grass, bare) pass the screen: 75,197 ha, about 46,418 MW at 1.62 ha per MW (an assumption slider).
+- With the default sidebar settings, 269 candidate patches of open land (shrub, grass, bare) with at most 10 % cropland pass the screen: 26,797 ha, about 16,542 MW at 1.62 ha per MW (an assumption slider).
 - Open land from ESA WorldCover land cover on a one-hectare grid, with slope (Copernicus DEM) and distance to OpenStreetMap substations. Cropland counts **only as agrivoltaic (stilt)**: the PM-KUSUM guidelines (2019 text) allow agricultural land only in stilt fashion.
 - PM-KUSUM plant size and substation distance are used as **benchmarks only**: MNRE has set a closing date for completions under the scheme, and its successor is still a proposal. Patches are **not** PM-KUSUM sites.
 - Farm MW is **never added** to rooftop potential.
@@ -88,7 +88,7 @@ Odisha Energy Innovathon 2027 · draft · numbers from app commit 0564edf (base 
 
 ## Validation: is a listed site what it seems?
 
-- Random samples (seed 2026): 50 large roofs drawn at random from 8,727, hand-labelling on imagery not started yet; 30 open-land patches drawn, labelling not started yet. We record labels only and copy no imagery.
+- Random samples (seed 2026): 50 large roofs drawn at random from 7,285, hand-labelling on imagery not started yet; 30 open-land patches drawn, labelling not started yet. We record labels only and copy no imagery.
 - **Large roofs:** result pending (labelling not started yet).
 - **Roofs with no solar mapped in OSM:** pending (needs the roof labels).
 - **Farm patches:** result pending.

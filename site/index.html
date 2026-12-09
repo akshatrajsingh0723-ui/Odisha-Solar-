@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<div id="map" role="application" aria-label="Map of Odisha. Hover a district or city for details, click to pick a spot, double-click for state totals."></div>
+<div id="map" role="application" aria-label="Map of Odisha. Hover a district or city for details, click a spot for its coordinates, double-click a district for all its solar."></div>
 
 <!-- top-left: name and search -->
 <div class="topbar glass" id="topbar">
@@ -30,7 +30,7 @@
 
 <!-- top-right: tools -->
 <div class="tools" role="toolbar" aria-label="Map tools">
-  <button class="tool glass" id="t-state" title="Odisha totals (or double-click the map)" aria-label="Odisha totals">
+  <button class="tool glass" id="t-state" title="Odisha totals" aria-label="Odisha totals">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
   </button>
   <button class="tool glass" id="t-layers" title="Layers" aria-label="Layers" aria-expanded="false" aria-controls="layers">
@@ -77,7 +77,7 @@
   <div class="lgd-extra" id="legend-extra"></div>
 </div>
 
-<div class="hint glass" id="hint">Hover a district or city&nbsp;·&nbsp;<b>Click</b> a spot to analyse&nbsp;·&nbsp;<b>Double-click</b> for Odisha</div>
+<div class="hint glass" id="hint"><b>Click</b> a spot for its coordinates&nbsp;·&nbsp;<b>Double-click</b> a district for all its solar</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="loader" id="loader"><div class="spin"></div><span>Loading map data…</span></div>
 

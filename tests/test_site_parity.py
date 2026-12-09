@@ -119,3 +119,58 @@ def test_browser_analysis_matches_python(data, tmp_path):
             assert close(j["home"]["kwh_year"], kw * py["yield_kwh_per_kwp"]), where
         else:
             assert j["home"]["system_kw"] is None, where
+
+
+@pytest.mark.skipif(NODE is None, reason="node is not installed")
+def test_browser_district_view_matches_districts_json():
+    """Double-clicking a district shows all its rooftop and farm potential (site/js/analysis.js analyseDistrict). Its totals
+    must equal the district's row in site/data/districts.json, which Python wrote (counts exactly; MW, GWh and ha up to the
+    rounding of districts.json)."""
+    js = json.loads(subprocess.run([NODE, str(ROOT / "tests" / "site_district.mjs")], check=True,
+                                   capture_output=True, text=True, timeout=120).stdout)
+    assert js.pop("__bad")["ok"] is False
+    dd = json.loads((ROOT / "site" / "data" / "districts.json").read_text(encoding="utf-8"))
+    assert set(js) == set(dd) and len(js) == 30
+    listed = model.big_roofs(model.load_data(), model.Params())
+    for name, d in dd.items():
+        j = js[name]
+        for k in ("candidates", "farm_patches", "farm_patches_all", "osm_panels", "osm_plants"):
+            assert j[k] == d[k], (name, k, j[k], d[k])
+        for k in ("potential_mw", "potential_gwh", "farm_mw", "farm_gwh"):
+            assert abs(j[k] - d[k]) <= 0.05 + 1e-9, (name, k, j[k], d[k])
+        assert abs(j["farm_ha"] - d["farm_ha"]) <= 0.5 + 1e-9, (name, j["farm_ha"], d["farm_ha"])
+        b = listed[listed["district"] == name]
+        assert j["big"] == len(b) and j["big_free"] == int((~b["known_solar_osm"]).sum()), name
+
+
+@pytest.mark.skipif(NODE is None, reason="node is not installed")
+def test_browser_custom_solar_area(tmp_path):
+    """The custom solar area tool: areas of drawn shapes (spherical) agree with pyproj's WGS84 geodesic area to 0.5 %,
+    crossing and overlapping shapes are caught, and land -> MW -> kWh uses the farm screening's own assumptions."""
+    from pyproj import Geod
+    rect = [[20.30, 85.80], [20.30, 85.81], [20.31, 85.81], [20.31, 85.80]]            # ~1.04 km x 1.11 km, Khordha
+    small = [[21.5000, 84.0000], [21.5000, 84.0005], [21.5004, 84.0005], [21.5004, 84.0000]]  # ~52 m x 44 m
+    free = [[19.80, 83.90], [19.80, 83.93], [19.82, 83.95], [19.84, 83.92], [19.83, 83.89]]   # pentagon
+    bowtie = [[20.0, 85.0], [20.01, 85.01], [20.0, 85.01], [20.01, 85.0]]               # edges cross
+    beside = [[20.30, 85.811], [20.30, 85.82], [20.31, 85.82], [20.31, 85.811]]         # next to rect, no shared land
+    across = [[20.305, 85.805], [20.305, 85.815], [20.315, 85.815], [20.315, 85.805]]   # overlaps rect
+    inside = [[20.302, 85.802], [20.302, 85.803], [20.303, 85.803], [20.303, 85.802]]   # fully inside rect
+    rings = [rect, small, free, bowtie, beside, across, inside]
+    f = tmp_path / "cases.json"
+    f.write_text(json.dumps({"rings": rings, "pairs": [[0, 4], [0, 5], [0, 6], [6, 0], [1, 2]], "district": "Khordha"}))
+    js = json.loads(subprocess.run([NODE, str(ROOT / "tests" / "site_custom_area.mjs"), str(f)], check=True,
+                                   capture_output=True, text=True, timeout=120).stdout)
+    geod = Geod(ellps="WGS84")
+    for r, a in zip([rect, small, free], js["areas"][:3]):
+        exact = abs(geod.polygon_area_perimeter([p[1] for p in r], [p[0] for p in r])[0])
+        assert abs(a - exact) / exact < 0.005, (r[0], a, exact)
+    assert js["selfx"] == [False, False, False, True, False, False, False]
+    assert js["overlaps"] == [False, True, True, True, False]
+    s, P = js["solar"], model.Params()
+    fp = farms.FarmParams()
+    ghi = float(model.load_data()["solar"].set_index("district").loc["Khordha", "ghi_kwh_m2_day"])
+    assert s["ok"] and abs(s["mw"] - 10 / fp.ha_per_mw) < 1e-12                         # 100,000 m2 = 10 ha
+    assert abs(s["kwh_year"] - s["kwp"] * ghi * 365 * P.performance_ratio) < 1e-6
+    m = js["module"]
+    assert s["modules"] == int(s["kwp"] * 1000 // m["wp"]) and abs(s["panel_m2"] - s["modules"] * m["length_m"] * m["width_m"]) < 1e-6
+    assert js["outside"]["ok"] is False

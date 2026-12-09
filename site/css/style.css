@@ -195,6 +195,14 @@ ul.recs { margin: 6px 0; padding-left: 18px; } ul.recs li { margin: 4px 0; }
 .pick .go svg { width: 30px; height: 30px; flex: none; }
 .pick .go b { display: block; font-size: 14px; } .pick .go small { color: var(--muted); font-size: 12px; }
 .pick .go:disabled { opacity: .5; cursor: wait; }
+.hide-roof { width: 250px; }
+.hide-roof .pt { font-weight: 700; font-size: 15px; }
+.hide-roof .pc { color: var(--muted); font-size: 12px; margin: 2px 0 8px; }
+.hide-roof .hr-sat { width: 100%; }
+.hide-roof .hr-why { color: var(--muted); font-size: 12px; margin-top: 4px; }
+.hide-roof .hr-reasons { display: grid; gap: 6px; margin-top: 6px; }
+.hide-roof .hr-reasons .btn { text-align: left; }
+.card code { font-size: 12px; }
 
 @media (max-width: 760px) {
   .topbar { width: calc(100vw - 80px); } .brand span { display: none; }
@@ -230,3 +238,20 @@ ul.recs { margin: 6px 0; padding-left: 18px; } ul.recs li { margin: 4px 0; }
 .reviewing .hint { display: none; }
 .leaflet-container.drawing { cursor: crosshair; }
 .solar-outline { pointer-events: none; }
+.own-priv { color: #c39bff; }
+
+/* coordinates in the pin popup */
+.pick .coord { display: flex; align-items: center; gap: 8px; margin: 6px 0 3px; }
+.pick .coord code { flex: 1; font: 600 14.5px/1.3 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--text); background: var(--sun-soft);
+  border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; user-select: all; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pick .cp { padding: 5px 10px; font-size: 12px; }
+/* district view: thousands of cells on one canvas that must not block hover or clicks on the layers below */
+.leaflet-analysis-pane > canvas { pointer-events: none; }
+/* only one of the layers panel and the side panel shows at a time (app.js setLayers) */
+.sheet.tucked { display: none; }
+/* custom solar area: drawing mode */
+.leaflet-container.drawing, .leaflet-container.drawing .leaflet-interactive { cursor: crosshair !important; }
+.leaflet-container.drawing .leaflet-marker-icon, .leaflet-container.drawing .leaflet-interactive { pointer-events: none !important; }
+.leaflet-tooltip.shape-label { background: rgba(26, 20, 5, .78); color: #ffd166; border: 1px solid #f5b83d; font-weight: 700; padding: 2px 6px; box-shadow: none; }
+.leaflet-tooltip.shape-label::before { display: none; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }

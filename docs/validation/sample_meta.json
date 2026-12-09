@@ -3,8 +3,8 @@
  "generator": "numpy.random.RandomState(seed).choice(population_size, size=k, replace=False)",
  "roofs": {
   "n": 50,
-  "population_size": 8727,
-  "population": "model.big_roofs(data, model.Params()): app/data/big_roofs.csv rows with area_in_meters >= 500 and (confidence >= 0.7 or no confidence, i.e. Microsoft)",
+  "population_size": 7285,
+  "population": "model.big_roofs(data, model.Params(), hand_hidden=False): app/data/big_roofs.csv rows with area_in_meters >= 500 and (confidence >= 0.7 or no confidence, i.e. Microsoft), minus outlines at most 18 m wide and at least 4 times longer than wide (greenhouse / farm-shed shape rule); roofs hidden by hand are NOT removed",
   "order_before_draw": [
    "district",
    "lat",
@@ -15,9 +15,11 @@
   "source_sha256": "68b6a19f0bc3dac9914a55ea61279c8848122cc8dd9caf95ef158cfe57b66c29",
   "params": {
    "big_roof_min_m2": 500,
-   "min_confidence": 0.7
+   "min_confidence": 0.7,
+   "shed_max_width_m": 18.0,
+   "shed_min_length_ratio": 4.0
   },
-  "drawn_on": "2026-12-04"
+  "drawn_on": "2026-12-05"
  },
  "farms": {
   "n": 30,

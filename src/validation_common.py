@@ -34,7 +34,7 @@ FARM_COLUMNS = FARM_ID_COLUMNS + ["label_open_land", "label_current_use", "label
 # Allowed values for every label column (TEAM_PLAN section 4). An empty cell means "not labelled yet".
 ROOF_LABELS = {
     "label_is_building": ("yes", "no", "unsure"),
-    "label_roof_type": ("rcc_flat", "metal_sheet", "tile", "thatch", "unclear"),
+    "label_roof_type": ("rcc_flat", "metal_sheet", "tile", "thatch", "greenhouse", "unclear"),
     "label_panels_visible": ("yes", "no", "unclear"),
 }
 FARM_LABELS = {

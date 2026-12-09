@@ -212,7 +212,14 @@ def build() -> Registry:
     R.add("districts_at_cap", f"{int((raw_n >= gm['top_n']).sum())} of {len(df)}", int((raw_n >= gm["top_n"]).sum()),
           "app/data/big_roofs.csv", "districts whose kept list reaches the cap")
     R.add("big_roofs_listed", indian(len(roofs)), len(roofs), BIG,
-          "roofs on the capped large-roof list that pass the default size and confidence filters, all districts")
+          "roofs on the capped large-roof list that pass the default size and confidence filters and the greenhouse / "
+          "farm-shed shape rule, minus roofs hidden by hand, all districts")
+    rem = model.big_roof_removals(data, p)
+    R.add("big_roofs_long_sheds", indian(rem["long_shed"]), rem["long_shed"], "app/model.py big_roof_removals() with default Params",
+          f"outlines left off as likely greenhouses / farm sheds: at most {p.shed_max_width_m:g} m wide and at least "
+          f"{p.shed_min_length_ratio:g} x longer than wide (a shape rule of thumb, not validated), of {rem['before']:,}")
+    R.add("big_roofs_hidden_by_hand", indian(rem["hidden_by_hand"]), rem["hidden_by_hand"], "app/data/roof_exclusions.csv",
+          "further listed roofs hidden by a person after checking them on satellite imagery")
     R.add("big_roofs_mwp", f"{roofs['system_kwp'].sum() / 1000:,.0f} MWp", float(roofs["system_kwp"].sum()), BIG,
           f"sum of system_kwp ({sizing}) over the listed roofs")
     if model.AREA_BIN_LOW.get(">=500") != p.big_roof_min_m2:
@@ -316,7 +323,8 @@ def _farms(R: Registry, data: dict, p) -> None:
     res = farms.screen(farms.load_farm_data()["patches"], fp, data["solar"], p.performance_ratio)
     res = res[0] if isinstance(res, tuple) else res
     basis = getattr(fp, "land_basis", None)
-    where = {"open": "open land (shrub, grass, bare)",
+    crop_cap = getattr(fp, "max_crop_share_pct", None)
+    where = {"open": "open land (shrub, grass, bare)" + (f" with at most {crop_cap:g} % cropland" if crop_cap is not None else ""),
              "open+crop": "open land plus cropland (cropland: agrivoltaic, stilt, only)"}.get(basis)
     if where is None:
         raise SystemExit(f"unexpected FarmParams.land_basis {basis!r}: label it before quoting farm numbers")

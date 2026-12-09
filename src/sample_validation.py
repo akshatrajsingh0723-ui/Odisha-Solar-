@@ -7,9 +7,11 @@
   python src/sample_validation.py check    # re-draw both and confirm the CSVs on disk are exactly that draw
 
 Design (docs/TEAM_PLAN.md section 4):
-- Roof population = model.big_roofs(data, model.Params()), i.e. the large-roof list exactly as the app shows it with
-  default sidebar settings: roofs >= 500 m2 among the 300 largest per district, Google confidence >= 0.70 or a
-  Microsoft footprint (no score). Patch population = rows with land_basis == "open".
+- Roof population = model.big_roofs(data, model.Params(), hand_hidden=False), i.e. the large-roof list as the app shows
+  it with default sidebar settings (roofs >= 500 m2 among the 300 largest per district, Google confidence >= 0.70 or a
+  Microsoft footprint with no score, minus the greenhouse / farm-shed shape rule), but BEFORE the roofs hidden by hand in
+  app/data/roof_exclusions.csv: a hand hide is itself an imagery check, and hiding a sampled roof later must not change
+  the population. Patch population = rows with land_basis == "open".
 - Simple random sample without replacement. Each population is first put in a fixed order (roofs: district, lat, lon,
   area; patches: patch_id), so the draw does not depend on how pandas breaks ties when sorting.
 - numpy.random.RandomState(2026): NumPy's legacy generator, whose stream is frozen across NumPy versions (NEP 19),
@@ -46,9 +48,9 @@ def draw_indices(population_size: int, k: int, seed: int = SEED) -> np.ndarray:
 
 
 def roof_population(data: dict | None = None) -> pd.DataFrame:
-    """The large-roof list with default app settings, in a fixed order."""
+    """The large-roof list with default app settings (shape rule applied, hand hides not), in a fixed order."""
     data = model.load_data() if data is None else data
-    roofs = model.big_roofs(data, model.Params())
+    roofs = model.big_roofs(data, model.Params(), hand_hidden=False)
     return roofs.sort_values(["district", "lat", "lon", "area_in_meters"], kind="mergesort").reset_index(drop=True)
 
 
@@ -156,11 +158,15 @@ def cmd_roofs(_args) -> None:
     if write_template(roof_template(data), ROOF_CSV, ROOF_ID_COLUMNS, ROOF_FILLED):
         _update_meta("roofs", {
             "n": N_ROOFS, "population_size": int(len(pop)),
-            "population": "model.big_roofs(data, model.Params()): app/data/big_roofs.csv rows with area_in_meters >= "
-                          f"{p.big_roof_min_m2} and (confidence >= {p.min_confidence} or no confidence, i.e. Microsoft)",
+            "population": "model.big_roofs(data, model.Params(), hand_hidden=False): app/data/big_roofs.csv rows with "
+                          f"area_in_meters >= {p.big_roof_min_m2} and (confidence >= {p.min_confidence} or no confidence, "
+                          f"i.e. Microsoft), minus outlines at most {p.shed_max_width_m:g} m wide and at least "
+                          f"{p.shed_min_length_ratio:g} times longer than wide (greenhouse / farm-shed shape rule); "
+                          "roofs hidden by hand are NOT removed",
             "order_before_draw": ["district", "lat", "lon", "area_in_meters"],
             "source": "app/data/big_roofs.csv", "source_sha256": file_sha256(BIG_ROOFS_CSV),
-            "params": {"big_roof_min_m2": p.big_roof_min_m2, "min_confidence": p.min_confidence},
+            "params": {"big_roof_min_m2": p.big_roof_min_m2, "min_confidence": p.min_confidence,
+                       "shed_max_width_m": p.shed_max_width_m, "shed_min_length_ratio": p.shed_min_length_ratio},
             "drawn_on": date.today().isoformat(),
         })
 

@@ -1,14 +1,22 @@
 {
  "numbers_date": {
-  "shown": "4 Dec 2026",
-  "value": "2026-12-04",
+  "shown": "5 Dec 2026",
+  "value": "2026-12-05",
   "source": "pitch/pitch_numbers.py",
   "how": "date this file was generated"
  },
  "base_id": {
-  "shown": "commit 0564edf (base 109a05f)",
+  "shown": "commit 00afa96 + 7 uncommitted model/data file(s) (base 109a05f)",
   "value": {
-   "changed_or_uncommitted_model_or_data_files": []
+   "changed_or_uncommitted_model_or_data_files": [
+    "app/data/big_roofs_listed.csv",
+    "app/data/farm_outlines.json",
+    "app/data/farm_ownership.csv",
+    "app/data/farm_ownership_meta.json",
+    "app/data/roof_exclusions.csv",
+    "app/farms.py",
+    "app/model.py"
+   ]
   },
   "source": "docs/team_base_manifest.json + hash check of app/model.py and app/data (git HEAD and uncommitted changes where this is a git checkout)",
   "how": "the app build the numbers come from"
@@ -206,7 +214,7 @@
  },
  "spearman_size": {
   "shown": "0.12",
-  "value": 0.11680943447517576,
+  "value": 0.11680943447517574,
   "source": "app/model.py compute() with default Params (the app's default sidebar)",
   "how": "rank correlation of priority score with candidate roofs"
  },
@@ -218,13 +226,13 @@
  },
  "loo_error": {
   "shown": "56%",
-  "value": 56.332092889200034,
+  "value": 56.332092889200105,
   "source": "app/model.py compute() with default Params (the app's default sidebar)",
   "how": "leave-one-out median absolute error of that fit, expm1(|log residual|)"
  },
  "loo_factor": {
   "shown": "1.56\u00d7",
-  "value": 1.5633209288920002,
+  "value": 1.5633209288920011,
   "source": "app/model.py compute() with default Params (the app's default sidebar)",
   "how": "the same error as a factor either way: 1 + loo_error"
  },
@@ -289,14 +297,26 @@
   "how": "districts whose kept list reaches the cap"
  },
  "big_roofs_listed": {
-  "shown": "8,727",
-  "value": 8727,
+  "shown": "7,285",
+  "value": 7285,
   "source": "app/model.py big_roofs() with default Params; app/data/big_roofs.csv",
-  "how": "roofs on the capped large-roof list that pass the default size and confidence filters, all districts"
+  "how": "roofs on the capped large-roof list that pass the default size and confidence filters and the greenhouse / farm-shed shape rule, minus roofs hidden by hand, all districts"
+ },
+ "big_roofs_long_sheds": {
+  "shown": "1,442",
+  "value": 1442,
+  "source": "app/model.py big_roof_removals() with default Params",
+  "how": "outlines left off as likely greenhouses / farm sheds: at most 18 m wide and at least 4 x longer than wide (a shape rule of thumb, not validated), of 8,727"
+ },
+ "big_roofs_hidden_by_hand": {
+  "shown": "0",
+  "value": 0,
+  "source": "app/data/roof_exclusions.csv",
+  "how": "further listed roofs hidden by a person after checking them on satellite imagery"
  },
  "big_roofs_mwp": {
-  "shown": "823 MWp",
-  "value": 822836.468,
+  "shown": "744 MWp",
+  "value": 744321.524,
   "source": "app/model.py big_roofs() with default Params; app/data/big_roofs.csv",
   "how": "sum of system_kwp (roof area x usable share 0.40 / 10 m2 per kWp) over the listed roofs"
  },
@@ -337,7 +357,7 @@
   "how": "confidence level of the Wilson intervals"
  },
  "val_samples": {
-  "shown": "50 large roofs drawn at random from 8,727, hand-labelling on imagery not started yet; 30 open-land patches drawn, labelling not started yet",
+  "shown": "50 large roofs drawn at random from 7,285, hand-labelling on imagery not started yet; 30 open-land patches drawn, labelling not started yet",
   "value": {
    "roofs_n": 0,
    "farms_n": 0
@@ -398,12 +418,12 @@
   "how": "widest half-width of the intervals shown, or the worst case for the roof sample (at 50% precision) before any are shown"
  },
  "farm_summary": {
-  "shown": "With the default sidebar settings, 1,035 candidate patches of open land (shrub, grass, bare) pass the screen: 75,197 ha, about 46,418 MW at 1.62 ha per MW (an assumption slider).",
+  "shown": "With the default sidebar settings, 269 candidate patches of open land (shrub, grass, bare) with at most 10 % cropland pass the screen: 26,797 ha, about 16,542 MW at 1.62 ha per MW (an assumption slider).",
   "value": {
    "land_basis": "open",
-   "patches": 1035,
-   "area_ha": 75197.06,
-   "capacity_mw": 46417.93827160493
+   "patches": 269,
+   "area_ha": 26797.37,
+   "capacity_mw": 16541.586419753083
   },
   "source": "app/farms.py screen() with default FarmParams (land_basis open); app/data/farm_patches.csv",
   "how": "patches, hectares and MW passing the default farm screen"

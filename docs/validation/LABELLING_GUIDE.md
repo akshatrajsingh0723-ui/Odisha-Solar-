@@ -76,6 +76,7 @@ The point is the **centre of the footprint's outline box**. The row's `area_in_m
 | | `metal_sheet` | Corrugated or flat metal / asbestos-cement sheets (often a pitched or barrel shape, very bright or blue-grey) |
 | | `tile` | Clay or concrete tiles (reddish-brown, textured, pitched) |
 | | `thatch` | Thatch or other plant material |
+| | `greenhouse` | Greenhouse, polyhouse or shade-net house: plastic film or net over a frame (translucent, whitish or dark green, often long tunnels in rows). Not a roof that can take panels. Label `label_is_building` `yes` |
 | | `unclear` | Cannot tell, or not a building |
 | `label_panels_visible` | `yes` | Solar panels (dark rectangles in rows) are visible **on this roof** |
 | | `no` | Roof visible and no panels |

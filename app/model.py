@@ -40,6 +40,11 @@ class Params:
     home_max_m2: int = 200           # candidate roofs below this size count as home-size (one household, a few kW)
     big_roof_min_m2: int = 500       # roofs at least this big go to the large-roof list (institutions, offices, sheds)
     osm_match_m: float = 15.0        # an OSM solar feature within this distance of a roof's bounding box marks it "known solar"
+    # Greenhouse / farm-shed rule for the large-roof list (a shape rule of thumb, NOT validated; see roof_shape()).
+    # Polytunnel greenhouses and poultry sheds are long and narrow; a listed outline at most shed_max_width_m wide AND
+    # at least shed_min_length_ratio times longer than wide is left off the list. 0 turns the rule off.
+    shed_max_width_m: float = 18.0
+    shed_min_length_ratio: float = 4.0
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -59,6 +64,8 @@ def load_data(data_dir: Path = DATA) -> dict:
             {"count": "int64", "area_m2": "float64", "district": str, "area_cls": str, "conf_cls": str}),
         "big_roofs": pd.read_csv(data_dir / "big_roofs.csv"),
         "osm_solar": pd.read_csv(data_dir / "osm_solar.csv"),
+        # large roofs a person hid after checking them on imagery (greenhouses, farm sheds, not buildings)
+        "roof_exclusions": read_roof_exclusions(data_dir / ROOF_EXCLUSIONS_FILE),
     }
 
 
@@ -283,12 +290,102 @@ def known_solar(roofs: pd.DataFrame, osm: pd.DataFrame, buffer_m: float) -> np.n
     return inside.any(axis=1)
 
 
-def big_roofs(data: dict, p: Params, district: str | None = None) -> pd.DataFrame:
-    """The largest roofs per district (pipeline keeps the top N >= 500 m2), filtered by the sidebar rules,
-    with estimated system size, generation and an OSM 'known solar' flag."""
+def roof_shape(b: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+    """Length and width (m) of each outline, read as a rectangle, from its bounding box and its area.
+
+    The footprint polygons are not in app/data, only the box and the area. A rectangle L x W turned by angle t has a box
+    of a = L cos t + W sin t by b = L sin t + W cos t, and L W = A. With k = sin t cos t (0 to 0.5):
+        4 A k^2 - (a^2 + b^2) k + (a b - A) = 0   and   L^2 + W^2 = a^2 + b^2 - 4 A k.
+    The smaller root is the true k (the other is >= 0.5). Exact for rectangles; for L-shaped or ragged outlines it is
+    only a rough reading, which is one reason the shed rule is a rule of thumb.
+    """
+    a = (b["xmax"] - b["xmin"]).to_numpy(float) * M_PER_DEG_LAT * np.cos(np.radians(b["lat"].to_numpy(float)))
+    h = (b["ymax"] - b["ymin"]).to_numpy(float) * M_PER_DEG_LAT
+    area = b["area_in_meters"].to_numpy(float)
+    s2 = a ** 2 + h ** 2
+    disc = np.clip(s2 ** 2 - 16 * area * (a * h - area), 0, None)
+    k = np.clip((s2 - np.sqrt(disc)) / (8 * area), 0, 0.5)
+    u = np.maximum(s2 - 4 * area * k, 2 * area)          # L^2 + W^2 is at least 2 L W
+    length = np.sqrt((u + np.sqrt(np.clip(u ** 2 - 4 * area ** 2, 0, None))) / 2)
+    return length, area / length
+
+
+def long_shed(length_m, width_m, p: Params) -> np.ndarray:
+    """True where an outline has the long, narrow shape of a polytunnel greenhouse or a poultry shed (Params rule)."""
+    length_m, width_m = np.asarray(length_m, float), np.asarray(width_m, float)
+    if p.shed_min_length_ratio <= 0:
+        return np.zeros(len(length_m), bool)
+    return (width_m <= p.shed_max_width_m + 1e-9) & (length_m >= p.shed_min_length_ratio * width_m - 1e-9)
+
+
+# ---- large roofs hidden by hand: a person looked at the roof on imagery and found it is not a usable roof ----
+ROOF_EXCLUSIONS_FILE = "roof_exclusions.csv"
+ROOF_EXCL_COLUMNS = ["district", "lat", "lon", "area_in_meters", "reason", "checker", "imagery", "imagery_date", "notes"]
+ROOF_EXCL_REASONS = ("greenhouse", "farm_shed", "not_a_building")
+ODISHA_LAT, ODISHA_LON = (17.5, 22.8), (81.2, 87.7)
+
+
+def roof_key(district, lat, lon, area) -> pd.Series:
+    """Identity of a listed roof (big_roofs.csv has no id): district | lat, lon to 6 decimals | area to 0.1 m2."""
+    keys = [f"{d}|{la:.6f}|{lo:.6f}|{a:.1f}" for d, la, lo, a in
+            zip(np.asarray(district, str), np.asarray(lat, float), np.asarray(lon, float), np.asarray(area, float))]
+    return pd.Series(keys, dtype=object)
+
+
+def read_roof_exclusions(path: Path) -> pd.DataFrame:
+    """The hand-made list of hidden large roofs, checked. A missing file means nothing is hidden."""
+    if not Path(path).exists():
+        return pd.DataFrame(columns=ROOF_EXCL_COLUMNS + ["key"])
+    df = pd.read_csv(path, dtype=str, keep_default_na=False)
+    if list(df.columns) != ROOF_EXCL_COLUMNS:
+        raise ValueError(f"{path}: columns must be exactly {ROOF_EXCL_COLUMNS}, found {list(df.columns)}")
+    for c in ["lat", "lon", "area_in_meters"]:
+        num = pd.to_numeric(df[c], errors="coerce")
+        if num.isna().any():
+            raise ValueError(f"{path}: {c} is not a number in rows {list(df.index[num.isna()] + 2)}")
+        df[c] = num
+    bad = ~df["lat"].between(*ODISHA_LAT) | ~df["lon"].between(*ODISHA_LON) | (df["area_in_meters"] <= 0)
+    if bad.any():
+        raise ValueError(f"{path}: rows {list(df.index[bad] + 2)} are outside Odisha or have no area")
+    bad = ~df["reason"].isin(ROOF_EXCL_REASONS)
+    if bad.any():
+        raise ValueError(f"{path}: reason must be one of {ROOF_EXCL_REASONS} (rows {list(df.index[bad] + 2)})")
+    for c in ["district", "checker", "imagery", "imagery_date"]:
+        empty = df[c].str.strip() == ""
+        if empty.any():
+            raise ValueError(f"{path}: {c} is empty in rows {list(df.index[empty] + 2)} (who checked it, on what imagery)")
+    df["key"] = roof_key(df["district"], df["lat"], df["lon"], df["area_in_meters"]).to_numpy()
+    if df["key"].duplicated().any():
+        raise ValueError(f"{path}: the same roof is listed twice: {df.loc[df['key'].duplicated(), 'key'].tolist()}")
+    return df
+
+
+def _big_roofs_base(data: dict, p: Params, district: str | None) -> pd.DataFrame:
+    """The kept list after the size and confidence filters, with each outline's shape and the two removal flags."""
     b = data["big_roofs"] if district is None else data["big_roofs"][data["big_roofs"]["district"] == district]
     conf_ok = b["confidence"].isna() | (b["confidence"] >= p.min_confidence - 1e-9)
     b = b[conf_ok & (b["area_in_meters"] >= p.big_roof_min_m2)].copy()
+    length, width = roof_shape(b)
+    b["length_m"], b["width_m"] = length.round(1), width.round(1)
+    b["long_shed"] = long_shed(length, width, p)
+    hidden = set(data.get("roof_exclusions", pd.DataFrame(columns=["key"]))["key"])
+    b["hidden_by_hand"] = roof_key(b["district"], b["lat"], b["lon"], b["area_in_meters"]).isin(hidden).to_numpy()
+    return b
+
+
+def big_roof_removals(data: dict, p: Params, district: str | None = None) -> dict:
+    """How many outlines of the kept list the shed rule and the hand-hidden list take out (current settings)."""
+    b = _big_roofs_base(data, p, district)
+    return {"before": int(len(b)), "long_shed": int(b["long_shed"].sum()),
+            "hidden_by_hand": int((b["hidden_by_hand"] & ~b["long_shed"]).sum())}
+
+
+def big_roofs(data: dict, p: Params, district: str | None = None, hand_hidden: bool = True) -> pd.DataFrame:
+    """The largest roofs per district (pipeline keeps the top N >= 500 m2), filtered by the sidebar rules (size,
+    confidence, the greenhouse / farm-shed shape rule) and, unless hand_hidden=False, without the roofs a person hid on
+    imagery (app/data/roof_exclusions.csv). Adds estimated system size, generation and an OSM 'known solar' flag."""
+    b = _big_roofs_base(data, p, district)
+    b = b[~b["long_shed"] & ~(b["hidden_by_hand"] & hand_hidden)].drop(columns=["long_shed", "hidden_by_hand"])
     b["system_kwp"] = b["area_in_meters"] * p.usable_fraction / p.m2_per_kwp
     ghi = data["solar"].set_index("district")["ghi_kwh_m2_day"]
     b["generation_mwh"] = b["system_kwp"] * b["district"].map(ghi).astype(float) * 365 * p.performance_ratio / 1000

@@ -30,6 +30,11 @@ function polygonContains(poly, x, y) {
 }
 function polysOf(geometry) { return geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates; }
 
+/** Is the point inside a GeoJSON Polygon or MultiPolygon (holes respected)? */
+export function geometryContains(geometry, lat, lon) {
+  return polysOf(geometry).some((poly) => polygonContains(poly, lon, lat));
+}
+
 /** Census-2011 district containing the point, or null outside Odisha (same simplified boundaries as the app). */
 export function locateDistrict(geojson, lat, lon) {
   for (const f of geojson.features) {
@@ -127,6 +132,103 @@ export function analyseArea(D, lat, lon, rKm) {
            circle_km2: Math.PI * rKm ** 2, ghi, yield_kwh_per_kwp: yieldOf(P, ghi),
            roofs, home, cells, big, big_free: big.filter((b) => !b.k).length, osm,
            farm, farms: farmsOk, farms_all: farmsAll, substation };
+}
+
+/**
+ * Everything the data hold for one whole district (double-click on the map): its rooftop grid cells, listed large roofs,
+ * open-land farm patches and mapped solar. Per-item numbers are worked out exactly as in analyseArea. The totals equal
+ * the district's row in districts.json (written by Python); tests/test_site_parity.py checks that for all 30 districts.
+ * Rooftop and farm numbers are kept separate and never added together.
+ */
+export function analyseDistrict(D, district) {
+  const di = D.names.indexOf(district);
+  if (di < 0) return { ok: false, reason: `${district} is not one of Odisha's 30 districts.` };
+  const P = D.P, F = D.F, ghi = D.ghi[di], C = D.cells, cells = [];
+  const roofs = { candidates: 0, home: 0, larger: 0, roof_area_m2: 0, home_area_m2: 0, potential_kwp: 0, potential_mwh: 0 };
+  for (let i = 0; i < C.n; i++) {
+    if (C.d[i] !== di) continue;
+    const kwp = kwpOf(P, C.area[i]), mwh = kwp * ghi * 365 * P.performance_ratio / 1000;
+    roofs.candidates += C.cand[i]; roofs.home += C.home[i]; roofs.larger += C.cand[i] - C.home[i];
+    roofs.roof_area_m2 += C.area[i]; roofs.home_area_m2 += C.harea[i]; roofs.potential_kwp += kwp; roofs.potential_mwh += mwh;
+    cells.push({ id: C.id[i], d: di, lat: C.lat[i], lon: C.lon[i], cand: C.cand[i], home: C.home[i], area: C.area[i], kwp, mwh });
+  }
+  roofs.potential_mw = roofs.potential_kwp / 1000;
+  roofs.potential_gwh = roofs.potential_mwh / 1000;
+  const avgHome = roofs.home ? roofs.home_area_m2 / roofs.home : null;
+  const homeKw = avgHome === null ? null : kwpOf(P, avgHome);
+  const home = { avg_roof_m2: avgHome, system_kw: homeKw, kwh_year: homeKw === null ? null : homeKw * yieldOf(P, ghi) };
+
+  const big = D.roofs.filter((b) => b.d === di).sort((a, b) => b.a - a.a)
+    .map((b) => ({ ...b, kwp: kwpOf(P, b.a), mwh: kwpOf(P, b.a) * ghi * 365 * P.performance_ratio / 1000 }));
+  const osm = D.solar.filter((s) => s.d === di);
+  const farmsAll = D.farms.filter((f) => f.d === di).sort((a, b) => b.ha - a.ha).map((f) => {
+    const mw = f.ha / F.ha_per_mw;
+    return { ...f, mw, gwh: mw * ghi * 365 * P.performance_ratio / 1000 };
+  });
+  const farmsOk = farmsAll.filter((f) => f.ok);
+  const sum = (rows, k) => rows.reduce((s, r) => s + r[k], 0);
+  const farm = { patches_any: farmsAll.length, area_any_ha: sum(farmsAll, "ha"), patches: farmsOk.length,
+                 area_ha: sum(farmsOk, "ha"), mw: sum(farmsOk, "mw"), gwh: sum(farmsOk, "gwh") };
+  return { ok: true, district, district_index: di, ghi, yield_kwh_per_kwp: yieldOf(P, ghi),
+           roofs, home, cells, big, big_free: big.filter((b) => !b.k).length,
+           osm, osm_panels: osm.filter((s) => s.kind !== "plant").length, osm_plants: osm.filter((s) => s.kind === "plant").length,
+           farm, farms: farmsOk, farms_all: farmsAll };
+}
+
+// ---------- custom solar area (shapes the user draws on the map) ----------
+
+/** Area of a polygon on the sphere in m² (spherical excess, mean Earth radius as haversineKm). ring: [[lat, lon], ...], open. */
+export function polygonAreaM2(ring) {
+  let s = 0;
+  for (let i = 0, n = ring.length; i < n; i++) {
+    const [la1, lo1] = ring[i], [la2, lo2] = ring[(i + 1) % n];
+    s += (lo2 - lo1) * RAD * (2 + Math.sin(la1 * RAD) + Math.sin(la2 * RAD));
+  }
+  return Math.abs(s * (EARTH_R_KM * 1000) ** 2 / 2);
+}
+
+const orient = (a, b, c) => Math.sign((b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]));
+/** Do segments p1-p2 and q1-q2 cross (touching at an end does not count)? Points are [lat, lon]. */
+function segmentsCross(p1, p2, q1, q2) {
+  const o1 = orient(p1, p2, q1), o2 = orient(p1, p2, q2), o3 = orient(q1, q2, p1), o4 = orient(q1, q2, p2);
+  return o1 * o2 < 0 && o3 * o4 < 0;
+}
+/** A free shape whose edges cross itself has no meaningful area. */
+export function ringSelfIntersects(ring) {
+  const n = ring.length;
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 2; j < n; j++) {
+      if (i === 0 && j === n - 1) continue;   // neighbours through the closing edge
+      if (segmentsCross(ring[i], ring[(i + 1) % n], ring[j], ring[(j + 1) % n])) return true;
+    }
+  }
+  return false;
+}
+const ringHas = (ring, [lat, lon]) => ringContains(ring.map(([la, lo]) => [lo, la]), lon, lat);
+/** Do two drawn shapes share any land? (Overlapping land would be counted twice.) */
+export function ringsOverlap(a, b) {
+  for (let i = 0; i < a.length; i++)
+    for (let j = 0; j < b.length; j++)
+      if (segmentsCross(a[i], a[(i + 1) % a.length], b[j], b[(j + 1) % b.length])) return true;
+  return ringHas(b, a[0]) || ringHas(a, b[0]);
+}
+
+/**
+ * The module used to turn capacity into panel area: 540 Wp, 2.278 m x 1.134 m. Same module as the 6 Dec 2026 home-solar data
+ * (homes_meta.json -> layout_sources: Vikram Solar PARADEA 540-565 Wp DCR datasheet). An assumption shown to the user.
+ */
+export const MODULE = { wp: 540, length_m: 2.278, width_m: 1.134 };
+/**
+ * A drawn piece of land as a ground-mounted solar plant, with the farm screening's own assumptions: capacity from the land
+ * (F.ha_per_mw, MNRE), yearly kWh from the district's sunshine (NASA POWER) x 365 x performance ratio, as farm patches.
+ */
+export function customSolar(D, district, areaM2) {
+  const di = D.names.indexOf(district);
+  if (di < 0) return { ok: false, reason: "This shape is outside Odisha." };
+  const ha = areaM2 / 1e4, mw = ha / D.F.ha_per_mw, kwp = mw * 1000, y = yieldOf(D.P, D.ghi[di]);
+  const modules = Math.floor(kwp * 1000 / MODULE.wp);
+  return { ok: true, district, area_m2: areaM2, ha, mw, kwp, modules, panel_m2: modules * MODULE.length_m * MODULE.width_m,
+           yield_kwh_per_kwp: y, kwh_year: kwp * y };
 }
 
 /** OSM-mapped solar within rKm of a point: {panels, plants}. */

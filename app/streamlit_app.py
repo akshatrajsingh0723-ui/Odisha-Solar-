@@ -74,10 +74,19 @@ with st.sidebar:
                                help="Roofs this big are listed one by one with coordinates. The list keeps the 300 largest per district.")
     osm_m = st.slider("Match OSM solar within (m)", 0, 50, 15, 5,
                       help="A roof counts as 'known solar' if an OpenStreetMap solar feature lies within this distance of its outline box.")
+    shed_ratio = st.select_slider("Drop greenhouse / farm-shed shapes: length at least", [0.0, 3.0, 4.0, 5.0, 6.0, 8.0], value=4.0,
+                                  key="shed_ratio", format_func=lambda x: "off" if x == 0 else f"{x:g} × width",
+                                  help="Polytunnel greenhouses and poultry sheds are long and narrow, and their roofs cannot take "
+                                       "panels. A listed roof this many times longer than wide, and no wider than the next "
+                                       "setting, is left off the large-roof list. A rule of thumb, not validated: it also drops "
+                                       "some long school or factory blocks and misses square polyhouses.")
+    shed_width = st.slider("…and at most this wide (m)", 10, 30, 18, 1, key="shed_width", disabled=shed_ratio == 0,
+                           help="Width of the outline read as a rectangle from its box and area (Methods tab).")
 
 params = dict(min_area_m2=min_area, min_confidence=min_conf, usable_fraction=usable, m2_per_kwp=m2kwp,
               performance_ratio=pr, adoption_basis=basis, w_gap=w1, w_low_penetration=w2, w_low_conversion=w3, w_untapped=w4,
-              home_max_m2=home_max, big_roof_min_m2=big_min, osm_match_m=float(osm_m))
+              home_max_m2=home_max, big_roof_min_m2=big_min, osm_match_m=float(osm_m),
+              shed_max_width_m=float(shed_width), shed_min_length_ratio=float(shed_ratio))
 with st.sidebar:
     farm_params = tab_farms.sidebar() if HAS_FARMS else None
 df, summary = run(params)

@@ -50,6 +50,12 @@ class FarmParams:
     # land only "in stilt fashion"; the 2024 comprehensive guidelines describe Component A plants as "Ground/ Stilt Mounted"
     # on farmers' land. The app keeps the 2019 condition and labels open+crop "agrivoltaic (stilt) only".
     land_basis: str = "open"
+    # Highest share of a patch's 10 m WorldCover pixels classed as cropland (class 40), in percent, for basis "open". Policy
+    # choice (assumption, team decision 2026-12-04): candidate sites should not be farmland. Cropland pixels never add area
+    # under "open", but a patch's cells can hold up to half other land, and 99 % of the screened patches held some cropland.
+    # Ignored for "open+crop", which is about cropland (agrivoltaic) by definition. Land cover cannot rule out fallow
+    # farmland: WorldCover's grassland class "may also contain uncultivated cropland areas" (PUM v2.0 p.15, Table 3).
+    max_crop_share_pct: float = 10.0
     # Drop patches that touch an OpenStreetMap protected area or nature reserve. Policy choice (assumption); OSM coverage of
     # protected areas and reserved forests is incomplete, so "outside" does not prove a patch is unprotected.
     exclude_protected: bool = True
@@ -68,6 +74,8 @@ class FarmParams:
 def load_farm_data(data_dir: Path = DATA) -> dict:
     """Patches (contract columns + extras) and the build metadata (sources, thresholds, OSM substations for the map)."""
     patches = pd.read_csv(data_dir / "farm_patches.csv", dtype={"district": str, "land_basis": str})
+    if patches["share_crop_pct"].isna().any():  # the cropland cap would silently drop such rows
+        raise ValueError("farm_patches.csv: share_crop_pct is missing for some patches")
     if patches["in_protected"].dtype != bool:  # never coerce: astype(bool) would turn any odd value into True
         flag = patches["in_protected"].astype(str).str.strip().str.lower().map({"true": True, "false": False})
         if flag.isna().any():
@@ -93,6 +101,8 @@ def screen(patches: pd.DataFrame, fp: FarmParams, solar: pd.DataFrame, performan
             & (p["slope_p90_pct"] <= fp.max_slope_pct)
             & (p["dist_substation_km"] <= fp.max_substation_km)
             & (p["dist_solar_plant_km"] >= fp.min_dist_solar_plant_km))
+    if fp.land_basis == "open":
+        keep &= p["share_crop_pct"] <= fp.max_crop_share_pct
     if fp.exclude_protected:
         keep &= ~p["in_protected"]
     out = p[keep].copy()

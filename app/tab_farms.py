@@ -42,6 +42,13 @@ def sidebar() -> dict:
              "cropland: the PM-KUSUM 2019 guidelines allowed agricultural land only 'in stilt fashion' (raised panels, "
              "farming continues); the 2024 guidelines speak of 'Ground/ Stilt Mounted' plants on farmers' land. The app "
              "keeps the 2019 condition for cropland.")
+    max_crop = st.slider(
+        "Maximum cropland in a patch (%) · assumption", 0.0, 50.0, float(d.max_crop_share_pct), 1.0, key="farm_max_crop",
+        disabled=basis == "open+crop",
+        help="Share of the patch's 10 m WorldCover pixels classed as cropland. Default 10 %, a team policy choice so that "
+             "candidate sites are not farmland: a 1-ha cell counts as open land when half of it is, so 99 % of open patches "
+             "hold some cropland. Not used for 'Open land + cropland' (agrivoltaic). Fallow fields can still show as "
+             "grassland (WorldCover Product User Manual v2.0, Table 3), so check every site on imagery.")
     min_area = st.slider(
         "Minimum patch area (ha) · assumption", floor, 500.0, max(float(d.min_area_ha), floor), 5.0, key="farm_min_area",
         help=f"Hectares of eligible land in one connected patch. Patches under {floor:g} ha are not in the app's data "
@@ -71,8 +78,8 @@ def sidebar() -> dict:
              "required to set up 1 MW capacity'. PM-KUSUM 2024 says 'around 4-5 acres' (up to 2.02 ha); the 2014 solar park "
              "scheme asks for at least 5 acres per MW.")
     return farms.FarmParams(min_area_ha=float(min_area), max_slope_pct=float(max_slope), max_substation_km=float(max_sub),
-                            land_basis=basis, exclude_protected=bool(excl), min_dist_solar_plant_km=float(min_plant),
-                            ha_per_mw=float(ha_mw)).as_dict()
+                            land_basis=basis, max_crop_share_pct=float(max_crop), exclude_protected=bool(excl),
+                            min_dist_solar_plant_km=float(min_plant), ha_per_mw=float(ha_mw)).as_dict()
 
 
 OSM = "[OpenStreetMap](https://www.openstreetmap.org/copyright)"
@@ -121,7 +128,7 @@ def render(data: dict, df: pd.DataFrame, params: dict, farm_params: dict) -> Non
         "**Where could a ground-mounted solar plant go?** Each dot is a patch of connected land that satellite land cover "
         "(ESA WorldCover 2021, 10 m) shows as open: shrubland, grassland or bare ground"
         + (" — or cropland" if fp.land_basis == "open+crop" else "")
-        + ". The sidebar filters it by size, slope, distance to the grid and protected areas. "
+        + ". The sidebar filters it by cropland share, size, slope, distance to the grid and protected areas. "
           "This is a separate layer: farm MW is **never added** to rooftop potential.")
     if fp.land_basis == "open+crop":
         st.info("**Agrivoltaic (stilt) only.** This basis includes cropland. The PM-KUSUM 2019 guidelines allowed agricultural "
@@ -272,6 +279,8 @@ def render(data: dict, df: pd.DataFrame, params: dict, farm_params: dict) -> Non
   thresholds are loose on purpose; the sidebar filters further.
 - **Patch.** Open cells joined 8-connected. Components over {th['split_component_ha']:,.0f} ha are cut along a {th['split_block_km']:.0f} km grid.
   Area = eligible pixels only. Slope from Copernicus DEM GLO-90, a surface model: tree lines and buildings raise it.
+- **Cropland cap (open basis).** A patch's cells may still hold cropland pixels (up to half of each cell), so patches with more
+  than the sidebar's cropland share are dropped (default {farms.FarmParams().max_crop_share_pct:g} %, a policy choice).
 - **Kept in the app.** Patches of at least {th['min_patch_ha']:g} ha (3 MB file budget). Left out for this basis:
   {dropped.get('patches', 0):,} smaller patches holding {dropped.get('share_of_area_pct', 0):.0f} % of its eligible land,
   including most PM-KUSUM-size (0.5-2 MW, about 1-3 ha) parcels.

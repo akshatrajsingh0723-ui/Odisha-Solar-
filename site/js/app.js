@@ -1,6 +1,6 @@
 // Odisha Solar Map: the page. Data: site/data/ (src/build_site.py). Sums inside a circle: analysis.js (tested against Python).
-import { prepare, analyseArea, locateDistrict } from "./analysis.js";
-import { initReview } from "./review.js";
+import { prepare, analyseArea, analyseDistrict, locateDistrict, geometryContains, polygonAreaM2, ringSelfIntersects, ringsOverlap, customSolar, MODULE } from "./analysis.js";
+import { initReview, toCSV, download } from "./review.js";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -20,7 +20,7 @@ const wide = () => window.innerWidth > 760;
 const BOUNDS = [[17.75, 81.35], [22.6, 87.55]];
 const CLICK_DELAY = 260;                       // ms: a double-click must not also drop a pin
 const state = { base: null, D: null, heavy: null, pin: null, radius: 5, mode: null, result: null, selected: null, sheet: null,
-                clickTimer: null, touched: false, review: false };
+                clickTimer: null, touched: false, review: false, dview: null, dviewToken: 0, draw: null, custom: null };
 
 // ---------------------------------------------------------------- theme
 const savedTheme = (() => { try { return localStorage.getItem("osm-theme"); } catch { return null; } })();
@@ -60,19 +60,42 @@ function firstUse() { if (!state.touched) { state.touched = true; $("hint").clas
 const tip = () => ({ className: "tip", direction: "top", offset: [0, -6], opacity: 1 });
 
 function openSheet(kind, kicker, title, html) {
+  // one panel at a time: a new panel ends the drawing tool and the district view unless it belongs to them
+  if (kind !== "custom" && (state.draw || state.custom)) { endDraw(false); clearCustom(); }
+  if (kind !== "district" && kind !== "custom" && state.dview) clearDistrictView();
+  setLayers(false);
+  $("sheet").classList.remove("tucked");
   state.sheet = kind;
   $("sh-kicker").textContent = kicker; $("sh-title").innerHTML = title; $("sh-body").innerHTML = html;
   const s = $("sheet"); s.hidden = false; s.style.animation = "none"; void s.offsetWidth; s.style.animation = "";
   $("sh-body").scrollTop = 0;
+  toolsOn(kind);
+}
+function toolsOn(kind) {
   $("t-state").classList.toggle("on", kind === "state"); $("t-about").classList.toggle("on", kind === "about");
   $("t-review").classList.toggle("on", kind === "review");
+}
+/**
+ * The layers panel and the side panel share the top-right corner, so only one shows at a time. Opening Layers closes the
+ * Odisha and About panels; a panel holding work (analysis, district, your drawn area, review) is tucked away instead and
+ * comes back when Layers closes.
+ */
+function setLayers(open) {
+  const p = $("layers"), s = $("sheet");
+  if (open === !p.hidden) return;
+  p.hidden = !open; $("t-layers").setAttribute("aria-expanded", String(open));
+  if (open && state.sheet) {
+    if (state.sheet === "state" || state.sheet === "about") closeSheet();
+    else { s.classList.add("tucked"); toolsOn(null); }
+  } else if (!open && s.classList.contains("tucked")) { s.classList.remove("tucked"); toolsOn(state.sheet); }
 }
 /** Close the panel and clear what it was about (selection, pin, analysis), so nothing stays on the map. */
 function closeSheet() {
   if (state.sheet === "review" && review) review.exit();
-  $("sheet").hidden = true; state.sheet = null;
-  $("t-state").classList.remove("on"); $("t-about").classList.remove("on"); $("t-review").classList.remove("on");
-  selectDistrict(null); showStateOutline(false); clearAnalysis(); clearPin();
+  $("sheet").hidden = true; $("sheet").classList.remove("tucked"); state.sheet = null;
+  toolsOn(null);
+  if (state.draw) endDraw(false);
+  selectDistrict(null); showStateOutline(false); clearAnalysis(); clearPin(); clearDistrictView(); clearCustom();
 }
 $("sh-close").addEventListener("click", closeSheet);
 
@@ -86,9 +109,10 @@ async function loadBase() {
 }
 function loadHeavy() {
   if (!state.heavy) {
-    state.heavy = Promise.all(["cells.json", "roofs.json", "farms.json", "subs.json"].map(getJSON)).then(([cells, roofs, farms, subs]) => {
+    state.heavy = Promise.all(["cells.json", "roofs.json", "farms.json", "subs.json", "review.json"].map(getJSON)).then(([cells, roofs, farms, subs, review]) => {
       const b = state.base;
       state.D = prepare({ meta: b.meta, cells, roofs, farms, solar: b.solar, subs, districts: b.geo });
+      state.hideCfg = review.roof_exclusions;
       return state.D;
     }).catch((err) => { state.heavy = null; throw err; });
   }
@@ -131,7 +155,7 @@ function drawDistricts() {
     style: distStyle,
     onEachFeature: (f, layer) => {
       const name = f.properties.district, d = districts[name];
-      layer.bindTooltip(`<div class="tt">${esc(name)}</div><div class="ts">Click for district stats · ${esc(d.tier)} priority (#${d.rank} of 30)</div>`,
+      layer.bindTooltip(`<div class="tt">${esc(name)}</div><div class="ts">Double-click: all solar in the district · click: coordinates · ${esc(d.tier)} priority (#${d.rank} of 30)</div>`,
         { ...tip(), sticky: true });
       layer.on("mouseover", () => { if (name !== state.selected) layer.setStyle(hoverStyle()); });
       layer.on("mouseout", () => { if (name !== state.selected) layer.setStyle(distStyle()); });
@@ -152,6 +176,45 @@ const POS_NOTE = { o: "Point inside the feature's own OpenStreetMap outline.",
                    h: "Position corrected by hand on satellite imagery (see the corrections file)." };
 const solarMarkers = new Map();   // "type/id" -> {row, marker, outline}
 let solarOutlines = null;
+const outlineByKey = new Map();   // "type/id" -> outline layer
+
+// ---- double-click on a solar farm (mapped plant or panel array, or a candidate site) zooms IN to it, never out
+/** The mapped solar feature whose outline is under the point (only while the solar layer is shown), or null. */
+function solarOutlineAt(lat, lon) {
+  if (!solarLayer || !map.hasLayer(solarLayer)) return null;
+  const ll = L.latLng(lat, lon);
+  let hit = null;
+  solarOutlines.eachLayer((l) => {
+    if (!hit && l.getBounds().contains(ll) && geometryContains(l.feature.geometry, lat, lon))
+      hit = solarMarkers.get(`${l.feature.properties.type}/${l.feature.properties.id}`)?.row || null;
+  });
+  return hit;
+}
+/** Outline bounds of a mapped feature; a plant mapped as several polygons gets the bounds of all its parts. */
+function solarBounds(row) {
+  const rows = row.kind === "plant" && row.site != null
+    ? [...solarMarkers.values()].map((o) => o.row).filter((r) => r.kind === "plant" && r.site === row.site) : [row];
+  let b = null;
+  for (const r of rows) {
+    const l = outlineByKey.get(`${r.type}/${r.id}`);
+    if (!l) continue;
+    const lb = l.getBounds();
+    b = b ? b.extend(lb) : L.latLngBounds(lb.getSouthWest(), lb.getNorthEast());   // a copy: extend() changes the object
+  }
+  return b || L.latLng(row.lat, row.lon).toBounds(200);
+}
+const farmBounds = (f) => L.latLngBounds([[f.y0, f.x0], [f.y1, f.x1]]);
+const FIT_PAD = () => ({ paddingTopLeft: L.point(40, 80), paddingBottomRight: L.point(wide() ? 480 : 40, wide() ? 40 : window.innerHeight * 0.45) });
+/** Is the map already zoomed in to these bounds (as far as fitting them allows)? */
+function isFramed(bounds) {
+  const p = FIT_PAD(), fit = Math.min(map.getBoundsZoom(bounds, false, p.paddingTopLeft.add(p.paddingBottomRight)), 17);
+  return map.getZoom() >= fit - 0.25 && map.getBounds().contains(bounds.getCenter());
+}
+/** Zoom in to a solar farm: fit it first; once it is framed, each double-click goes one step closer around the click. */
+function zoomInOn(bounds, latlng) {
+  if (!isFramed(bounds)) map.flyToBounds(bounds, { ...FIT_PAD(), maxZoom: 17, duration: 0.7 });
+  else map.flyTo(latlng, Math.min(map.getZoom() + 1, map.getMaxZoom()), { duration: 0.4 });
+}
 function drawSolar() {
   const { solar, meta, solarGeom } = state.base, names = meta.districts;
   const rows = solar.rows.map((r) => Object.fromEntries(solar.cols.map((k, i) => [k, r[i]])));
@@ -167,6 +230,7 @@ function drawSolar() {
       : { color: "#7cc4ff", weight: 1, fillColor: "#3aa0ff", fillOpacity: 0.35, className: "solar-outline" }),
   });
   solarLayer.addLayer(solarOutlines);
+  solarOutlines.eachLayer((l) => outlineByKey.set(`${l.feature.properties.type}/${l.feature.properties.id}`, l));
   for (const s of rows) {
     const site = s.kind === "plant" && s.site != null ? bySite.get(s.site) : null;
     const parts = site ? site.length : 1;
@@ -186,6 +250,12 @@ function drawSolar() {
       : L.circleMarker([s.lat, s.lon], { pane: "solar", bubblingMouseEvents: false, radius: 4.5, weight: 1.5, color: "#bfe0ff",
                                          fillColor: "#3aa0ff", fillOpacity: 1, className: "solar-dot" });
     m.bindTooltip(html, tip()).bindPopup(popup);
+    m.on("dblclick", (e) => {
+      L.DomEvent.stopPropagation(e);
+      clearTimeout(state.clickTimer);
+      if (state.review || state.draw) return;
+      zoomInOn(solarBounds(s), e.latlng);
+    });
     m.feature = { kind: s.kind, type: s.type, id: s.id };
     solarMarkers.set(`${s.type}/${s.id}`, { row: s, marker: m });
     solarLayer.addLayer(m);
@@ -207,7 +277,7 @@ function drawCities() {
     const m = L.circleMarker([lat, lon], { pane: "cities", bubblingMouseEvents: false, radius: kind === "city" ? 5.5 : 3.8, weight: 2,
                                            color: "#1b2436", fillColor: "#ffffff", fillOpacity: 1 });
     m.bindTooltip(html, tip());
-    m.on("click", () => { firstUse(); pickPoint(lat, lon, `${name} (${kind}, ${dn})`); });
+    pinnable(m, lat, lon, `${name} (${kind}, ${dn})`);
     m.feature = { name, kind };
     cityLayer.addLayer(m);
     if (kind === "city") {
@@ -230,26 +300,42 @@ async function drawSubs(on) {
 }
 
 // ---------------------------------------------------------------- click / double-click
+// Click (tap) = a pin with that spot's exact coordinates and the analysis menu. Double-click (double-tap) a district = all of
+// its rooftop and solar-farm possibilities at once. A click waits CLICK_DELAY ms, so a double-click does not also drop a pin.
+// Review mode handles its own clicks (review.js).
 const inOdisha = (lat, lon) => locateDistrict(state.base.geo, lat, lon);
-map.on("click", (e) => {
-  if (!state.base || state.review) return;   // review mode handles its own clicks (review.js)
+function onSingle(lat, lon, label) {
+  if (state.draw) { drawClick(lat, lon); return; }   // the custom-area tool places corners at once
+  if (!state.base || state.review) return;
   clearTimeout(state.clickTimer);
-  state.clickTimer = setTimeout(() => { firstUse(); pickPoint(e.latlng.lat, e.latlng.lng); }, CLICK_DELAY);
-});
-map.on("dblclick", (e) => {
+  state.clickTimer = setTimeout(() => { firstUse(); pickPoint(lat, lon, label); }, CLICK_DELAY);
+}
+function onDouble(lat, lon) {
   clearTimeout(state.clickTimer);
+  if (state.draw) { if (state.draw.tool === "free") finishFree(); return; }
   if (!state.base || state.review) return;
   firstUse();
-  if (!inOdisha(e.latlng.lat, e.latlng.lng)) { toast("Double-click inside Odisha to see the state totals."); return; }
-  showState();
-});
+  const sol = solarOutlineAt(lat, lon);
+  if (sol) { zoomInOn(solarBounds(sol), L.latLng(lat, lon)); return; }   // on a solar farm: zoom in, not out to the district
+  const d = inOdisha(lat, lon);
+  if (!d) { toast("Double-click inside one of Odisha's districts to see all of its solar. The chart button shows the state totals."); return; }
+  showDistrictSolar(d);
+}
+map.on("click", (e) => onSingle(e.latlng.lat, e.latlng.lng));
+map.on("dblclick", (e) => onDouble(e.latlng.lat, e.latlng.lng));
+/** A marker that pins its own point when clicked (not the pixel under the mouse); a double-click on it still opens the district. */
+function pinnable(layer, lat, lon, label) {
+  layer.on("click", (e) => { L.DomEvent.stopPropagation(e); onSingle(lat, lon, label); });
+  layer.on("dblclick", (e) => { L.DomEvent.stopPropagation(e); onDouble(e.latlng.lat, e.latlng.lng); });
+  return layer;
+}
 
 function pickPoint(lat, lon, label) {
   const district = inOdisha(lat, lon);
   if (!district) { toast("That spot is outside Odisha. The data cover Odisha's 30 districts only."); return; }
-  clearAnalysis();
-  showDistrict(district);
-  placePin(lat, lon, label || `Point ${lat.toFixed(4)}, ${lon.toFixed(4)}`, district);
+  // an open circle analysis is closed; a district view stays, so its roofs and farm sites can be clicked one by one
+  if (state.sheet === "analysis") closeSheet(); else clearAnalysis();
+  placePin(lat, lon, label, district);
 }
 
 // ---------------------------------------------------------------- pin and the analysis chooser
@@ -258,13 +344,33 @@ const pinIcon = L.divIcon({ className: "", html: '<div class="pin"><span class="
 const HOUSE_SVG = `<svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="rgba(245,184,61,.16)"/><path d="M7 16l9-7 9 7" fill="none" stroke="#f5b83d" stroke-width="2.2" stroke-linejoin="round"/><path d="M10 15v9h12v-9" fill="none" stroke="#f5b83d" stroke-width="2.2"/><path d="M12.5 13.2l6-4.6 4 3.1-6 4.6z" fill="#3aa0ff"/></svg>`;
 const FARM_SVG = `<svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="rgba(76,209,138,.16)"/><path d="M5 20l3-8h9l-3 8zM15 20l3-8h9l-3 8z" fill="#3aa0ff"/><path d="M10 20v4M20 20v4M4 25h24" stroke="#4cd18a" stroke-width="2" stroke-linecap="round"/><circle cx="24" cy="7" r="2.6" fill="#f5b83d"/></svg>`;
 
+/** 20.296100 → 20°17′46.0″ N (rounded to a tenth of a second first, so 60.0″ never shows) */
+function dms(v, pos, neg) {
+  let t = Math.round(Math.abs(v) * 36000);
+  const d = Math.floor(t / 36000); t -= d * 36000;
+  const m = Math.floor(t / 600); t -= m * 600;
+  return `${d}°${String(m).padStart(2, "0")}′${(t / 10).toFixed(1).padStart(4, "0")}″ ${v >= 0 ? pos : neg}`;
+}
+function copyText(text, el) {
+  const done = () => toast(`Copied ${text}`);
+  const manual = () => {   // no clipboard access (old browser, or not localhost / https): select it for Ctrl+C
+    const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    toast("Selected: press Ctrl+C to copy.");
+  };
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, manual); else manual();
+}
+
 function placePin(lat, lon, label, district) {
-  state.pin = { lat, lon, label, district };
+  // 6 decimals = about 0.1 m, the precision the project's roof keys use
+  const coord = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
+  state.pin = { lat, lon, label: label || `Point ${lat.toFixed(5)}, ${lon.toFixed(5)}`, district };
   if (!pinMarker) pinMarker = L.marker([lat, lon], { icon: pinIcon, pane: "pin", keyboard: false }).addTo(map);
   else pinMarker.setLatLng([lat, lon]);
   drawPreview();
   const html = `<div class="pick">
-    <div class="pt">${esc(label)}</div><div class="pc">${esc(district)} district · ${lat.toFixed(4)}, ${lon.toFixed(4)}</div>
+    <div class="pt">${esc(label || "Coordinates")}</div>
+    <div class="coord"><code id="pk-c" title="Latitude, longitude (WGS84)">${coord}</code><button class="btn cp" id="pk-copy" type="button">Copy</button></div>
+    <div class="pc">${dms(lat, "N", "S")}, ${dms(lon, "E", "W")} · ${esc(district)} district</div>
     <label class="rad">Radius <input type="range" id="pk-r" min="0.5" max="${state.base.meta.max_radius_km}" step="0.5" value="${state.radius}" aria-label="Radius in km"><output id="pk-o">${state.radius} km</output></label>
     <button class="go rooftop" data-mode="rooftop">${HOUSE_SVG}<span><b>Rooftop solar</b><small>Which homes and buildings here can take panels</small></span></button>
     <button class="go farm" data-mode="farm">${FARM_SVG}<span><b>Solar farm</b><small>Empty land for a ground-mounted plant, and its kWh</small></span></button>
@@ -282,6 +388,10 @@ map.on("popupclose", () => { state.popupOpen = false; });
 map.on("popupopen", (e) => {
   state.popupOpen = true;
   const el = e.popup.getElement();
+  const c = el.querySelector("#pk-c");
+  el.querySelector("#pk-copy")?.addEventListener("click", () => copyText(c.textContent, c));
+  el.querySelector("[data-custom]")?.addEventListener("click", () => startDraw());
+  L.DomEvent.disableClickPropagation(el);
   const r = el.querySelector("#pk-r");
   if (!r) return;
   r.addEventListener("input", () => { state.radius = +r.value; el.querySelector("#pk-o").textContent = `${state.radius} km`; drawPreview(); });
@@ -299,7 +409,8 @@ function drawPreview() {
 let resultLayer = null;
 function clearAnalysis() {
   if (resultLayer) { map.removeLayer(resultLayer); resultLayer = null; }
-  state.result = null; state.mode = null; $("legend-extra").innerHTML = "";
+  state.result = null; state.mode = null;
+  if (!state.dview && !state.custom) $("legend-extra").innerHTML = "";
 }
 async function runAnalysis(mode) {
   if (!state.pin) return;
@@ -310,20 +421,103 @@ async function runAnalysis(mode) {
   let D;
   try { D = await loadHeavy(); } catch { toast("The analysis data could not load. Check the connection and try again."); busy(false); return; }
   $("toast").classList.remove("show");
-  const a = analyseArea(D, state.pin.lat, state.pin.lon, state.radius);
+  const a = analyseArea(visibleData(D), state.pin.lat, state.pin.lon, state.radius);
   if (!a.ok) { toast(a.reason); busy(false); return; }
   map.closePopup();
-  clearAnalysis();
+  clearDistrictView(); clearAnalysis(); selectDistrict(state.pin.district);
   districtLayer.eachLayer((l) => { l.closeTooltip(); if (l.feature.properties.district !== state.selected) l.setStyle(distStyle()); });
   if (previewCircle) { map.removeLayer(previewCircle); previewCircle = null; }
+  drawResult(a, mode);
+  map.flyToBounds(L.latLng(a.lat, a.lon).toBounds(a.r_km * 2000 * 1.05),
+    { paddingTopLeft: [20, 70], paddingBottomRight: [wide() ? 480 : 20, wide() ? 20 : window.innerHeight * 0.55], duration: 0.8, maxZoom: 15 });
+}
+
+function drawResult(a, mode) {
   state.result = a; state.mode = mode;
   resultLayer = L.layerGroup().addTo(map);
   const color = mode === "farm" ? "#4cd18a" : "#f5b83d";
   L.circle([a.lat, a.lon], { radius: a.r_km * 1000, pane: "analysis", color, weight: 2, dashArray: "6 6", fillColor: color, fillOpacity: 0.04, interactive: false }).addTo(resultLayer);
   if (mode === "farm") drawFarm(a); else drawRooftop(a);
   showAnalysis();
-  map.flyToBounds(L.latLng(a.lat, a.lon).toBounds(a.r_km * 2000 * 1.05),
-    { paddingTopLeft: [20, 70], paddingBottomRight: [wide() ? 480 : 20, wide() ? 20 : window.innerHeight * 0.55], duration: 0.8, maxZoom: 15 });
+}
+/** Same circle again after a roof was hidden or un-hidden, without moving the map. */
+function refreshAnalysis() {
+  if (!state.result || !state.D) return;
+  const { lat, lon, r_km } = state.result, mode = state.mode;
+  const a = analyseArea(visibleData(state.D), lat, lon, r_km);
+  if (!a.ok) return;
+  map.closePopup(); clearAnalysis(); drawResult(a, mode);
+}
+
+// ---------------------------------------------------------------- large roofs hidden by hand (greenhouses, farm sheds)
+// The data already leave off long, narrow greenhouse and farm-shed shapes (app/model.py, shed rule). The rest are hidden by a
+// person who checked the roof on satellite imagery. A hide works at once in this browser (localStorage). The downloaded file
+// replaces app/data/roof_exclusions.csv; after python src/build_site.py the roof is gone for everyone.
+const LS_HIDDEN = "roof-hidden", LS_WHO = "osm-review-checker";   // the checker's name is shared with Review mode
+const HIDE_IMAGERY = "Esri World Imagery";
+const REASON_TXT = { greenhouse: "Greenhouse, polyhouse or shade-net", farm_shed: "Poultry or other farm shed", not_a_building: "Not a building" };
+const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode: kept until reload */ } };
+let hiddenRoofs = lsGet(LS_HIDDEN, []);
+/** = app/model.py roof_key: district | lat, lon to 6 decimals | area to 0.1 m2 */
+const roofKey = (district, lat, lon, a) => `${district}|${(+lat).toFixed(6)}|${(+lon).toFixed(6)}|${(+a).toFixed(1)}`;
+const committedHides = () => (state.hideCfg ? state.hideCfg.rows.map((r) => Object.fromEntries(state.hideCfg.columns.map((c, i) => [c, r[i]]))) : []);
+/** Hides made in this browser that are not yet in the shared file. */
+function pendingHides() {
+  const done = new Set(committedHides().map((r) => roofKey(r.district, r.lat, r.lon, r.area_in_meters)));
+  return hiddenRoofs.filter((r) => !done.has(roofKey(r.district, r.lat, r.lon, r.area_in_meters)));
+}
+function visibleData(D) {
+  if (!hiddenRoofs.length) return D;
+  const hide = new Set(hiddenRoofs.map((r) => roofKey(r.district, r.lat, r.lon, r.area_in_meters)));
+  return { ...D, roofs: D.roofs.filter((b) => !hide.has(roofKey(D.names[b.d], b.lat, b.lon, b.a))) };
+}
+const onSatellite = () => document.querySelector('[data-base="sat"]').getAttribute("aria-checked") === "true";
+function hideRoofHTML(b) {
+  const who = lsGet(LS_WHO, "");
+  const reasons = (state.hideCfg?.reasons || Object.keys(REASON_TXT))
+    .map((r) => `<button class="btn hr-go" data-reason="${esc(r)}">${esc(REASON_TXT[r] || r)}</button>`).join("");
+  return `<div class="hide-roof">
+    <div class="pt">Large roof · ${num(b.a)} m²</div>
+    <div class="pc">Not a roof that can take panels? Look at it on the satellite view first, then hide it.</div>
+    ${onSatellite() ? "" : `<button class="btn primary hr-sat">Switch to satellite view</button>`}
+    <label class="rv-f"><span>Checked by (your name)</span><input class="hr-who" value="${esc(who)}" autocomplete="name"></label>
+    <div class="hr-why">Hide it as:</div><div class="hr-reasons">${reasons}</div></div>`;
+}
+function bindHideRoof(el, b) {
+  // stop clicks here: a button removed by its own click has no parents left, and Leaflet would then take it for a map click
+  L.DomEvent.disableClickPropagation(el);
+  L.DomEvent.on(el, "click", L.DomEvent.stopPropagation);
+  el.querySelector(".hr-sat")?.addEventListener("click", (e) => { setBase("sat"); e.currentTarget.hidden = true; });
+  el.querySelectorAll(".hr-go").forEach((btn) => btn.addEventListener("click", () => {
+    const who = el.querySelector(".hr-who").value.trim();
+    if (!onSatellite()) { toast("Switch to the satellite view and look at the roof before hiding it."); return; }
+    if (!who) { toast("Type your name: every hidden roof records who checked it."); el.querySelector(".hr-who").focus(); return; }
+    lsSet(LS_WHO, who);
+    const district = state.D.names[b.d], key = roofKey(district, b.lat, b.lon, b.a);
+    hiddenRoofs = hiddenRoofs.filter((r) => roofKey(r.district, r.lat, r.lon, r.area_in_meters) !== key);
+    hiddenRoofs.push({ district, lat: b.lat, lon: b.lon, area_in_meters: b.a, reason: btn.dataset.reason, checker: who,
+                       imagery: HIDE_IMAGERY, imagery_date: "unknown", notes: "" });
+    lsSet(LS_HIDDEN, hiddenRoofs);
+    refreshAnalysis();
+    toast(`Hidden as "${REASON_TXT[btn.dataset.reason] || btn.dataset.reason}". Download the list from the panel to share it.`);
+  }));
+}
+function downloadHides() {
+  const cfg = state.hideCfg;
+  if (!cfg) { toast("The roof data are still loading."); return; }
+  const rows = [...committedHides(), ...pendingHides()]
+    .map((r) => ({ ...r, lat: (+r.lat).toFixed(6), lon: (+r.lon).toFixed(6), area_in_meters: (+r.area_in_meters).toFixed(1) }));
+  download("roof_exclusions.csv", toCSV(cfg.columns, rows));
+}
+function undoHide() {
+  const last = pendingHides().at(-1);
+  if (!last) return;
+  const k = roofKey(last.district, last.lat, last.lon, last.area_in_meters);
+  hiddenRoofs = hiddenRoofs.filter((r) => roofKey(r.district, r.lat, r.lon, r.area_in_meters) !== k);
+  lsSet(LS_HIDDEN, hiddenRoofs);
+  refreshAnalysis();
+  toast("The last hidden roof is back.");
 }
 
 const RAMP = ["#4a3a12", "#7a5a12", "#b07d14", "#e3a520", "#ffd166"];
@@ -353,37 +547,277 @@ function drawRooftop(a) {
   }
   for (const b of a.big) {
     const html = `<div class="tt">Large roof · ${num(b.a)} m²</div><div>About <b>${num(b.kwp)} kW</b> of panels · ${kwh(b.mwh * 1000)} a year</div>
-      <div class="ts">#${b.r} largest in ${esc(names[b.d])} · ${b.k ? "solar mapped on or next to it (OSM)" : "no solar mapped in OSM (it may still have panels)"}</div>`;
-    L.rectangle([[b.y0, b.x0], [b.y1, b.x1]], { pane: "analysis", weight: 1.5, color: "#ff9f43", fillColor: "#ff9f43", fillOpacity: 0.25, bubblingMouseEvents: false })
-      .bindTooltip(html, tip()).addTo(resultLayer);
-    L.circleMarker([b.lat, b.lon], { pane: "analysis", radius: 5, weight: 2, color: "#fff", fillColor: b.k ? "#3aa0ff" : "#ff9f43", fillOpacity: 1, bubblingMouseEvents: false })
-      .bindTooltip(html, tip()).addTo(resultLayer);
+      <div class="ts">#${b.r} largest in ${esc(names[b.d])} · ${b.k ? "solar mapped on or next to it (OSM)" : "no solar mapped in OSM (it may still have panels)"}</div>
+      <div class="ts">A candidate from satellite building outlines, not checked on the ground.</div>`;
+    const withHide = (layer) => layer.bindTooltip(html + `<div class="ts">Click to hide it if it is a greenhouse or farm shed.</div>`, tip())
+      .bindPopup(() => hideRoofHTML(b), { minWidth: 250, maxWidth: 280 })
+      .on("popupopen", (e) => { layer.closeTooltip(); bindHideRoof(e.popup.getElement(), b); }).addTo(resultLayer);
+    withHide(L.rectangle([[b.y0, b.x0], [b.y1, b.x1]], { pane: "analysis", weight: 1.5, color: "#ff9f43", fillColor: "#ff9f43", fillOpacity: 0.25, bubblingMouseEvents: false }));
+    withHide(L.circleMarker([b.lat, b.lon], { pane: "analysis", radius: 5, weight: 2, color: "#fff", fillColor: b.k ? "#3aa0ff" : "#ff9f43", fillOpacity: 1, bubblingMouseEvents: false }));
   }
-  $("legend-extra").innerHTML = `<div class="lgd"><span class="k-sq" style="background:linear-gradient(90deg,${RAMP.join(",")})"></span>Home-size roofs per 1.1 km square (few → many)</div>
-    <div class="lgd"><span class="k-sq" style="background:#ff9f43"></span>Listed large roof (≥ 500 m²)</div>`;
+  const dot = (c) => `<span class="k-sq" style="background:${c};border:2px solid #fff;border-radius:50%;width:11px;height:11px"></span>`;
+  $("legend-extra").innerHTML = `<div class="lgd"><span class="k-sq" style="background:linear-gradient(90deg,${RAMP.join(",")})"></span>Home-size roofs per 1.1 km square (darker = few, brighter = many)</div>
+    <div class="lgd">${dot("#ff9f43")}Large roof (≥ ${D.meta.grid.big_min_m2} m²), no solar mapped</div>
+    <div class="lgd">${dot("#3aa0ff")}Large roof with solar mapped (OSM)</div>
+    <div class="lgd">${dot("var(--sun)")}Your pin: centre of the circle</div>`;
 }
 
-const WHY = { slope: "too steep", substation: "too far from a substation", protected: "touch a protected area", plant: "next to an existing plant", size: "too small" };
+const WHY = { crop: "have too much cropland", slope: "too steep", substation: "too far from a substation", protected: "touch a protected area", plant: "next to an existing plant", size: "too small" };
+const PRIVATE_COLOR = "#c39bff";
+// Ownership comes only from OpenStreetMap tags (src/farm_ownership.py); anything untagged is "not known", never assumed.
+function ownership(f) {
+  const at = f.own_at === "centre" ? " (at the site's centre point)" : "";
+  const parts = [];
+  if (f.priv > 0) parts.push(`<b class="own-priv">Private property</b> on ${f.own_at === "centre" ? "this site" : num(f.priv) + "% of the site"}${at}`);
+  if (f.pub > 0) parts.push(`<b>Government / public land</b> on ${f.own_at === "centre" ? "this site" : num(f.pub) + "% of the site"}${at}`);
+  if (!parts.length) return { text: "Ownership not known: check the plots on Bhulekh", ev: "", priv: false };
+  return { text: parts.join(" · "), ev: `OpenStreetMap: ${esc(f.own_ev)}`, priv: f.priv > 0 };
+}
+function farmTip(f) {
+  const own = ownership(f);
+  return `<div class="tt">Solar farm candidate · ${num(f.ha, 1)} ha</div>
+    <div>About <b>${num(f.mw, 1)} MW</b> · <b>${kwh(f.gwh * 1e6)}</b> a year</div>
+    <div class="ts">Slope (90th pct.) ${num(f.slope, 1)}% · ${num(f.sub_km, 1)} km to a ${f.kv ? f.kv + " kV " : ""}substation · ${esc(state.D.names[f.d])}</div>
+    <div class="ts">Cropland ${num(f.crop, 1)}% of the land cover (satellite, 2021)</div>
+    <div>${own.text}</div>${own.ev ? `<div class="ts">${own.ev}</div>` : ""}
+    <div class="ts">${f.shape ? "Outline = the site's own 1-ha cells." : "Exact outline not available: marker only."}</div>`;
+}
+const farmIconOf = (c) => L.divIcon({ className: "plant-ic", html: PLANT_SVG.replaceAll("#3aa0ff", c), iconSize: [24, 24], iconAnchor: [12, 12] });
+const FARM_ICON = farmIconOf("#4cd18a"), PRIV_ICON = farmIconOf(PRIVATE_COLOR);
+/** A candidate site (outline + icon). Clicking it zooms to the site and offers the custom solar area tool. Returns the icon. */
+function drawFarmSite(f, layer) {
+  const own = ownership(f), html = farmTip(f), col = own.priv ? PRIVATE_COLOR : "#4cd18a";
+  const hit = (l) => l.on("click", (e) => {
+      L.DomEvent.stopPropagation(e);
+      if (state.draw) return;
+      clearTimeout(state.clickTimer);
+      state.clickTimer = setTimeout(() => zoomToFarm(f), CLICK_DELAY);   // a double-click cancels this
+    }).on("dblclick", (e) => {
+      L.DomEvent.stopPropagation(e);
+      clearTimeout(state.clickTimer);
+      if (state.draw) return;
+      if (isFramed(farmBounds(f))) zoomInOn(farmBounds(f), e.latlng); else zoomToFarm(f);   // zoom in, never out to the district
+    });
+  if (f.shape) {
+    hit(L.polygon(f.shape, { pane: "analysis", weight: 2, color: col, fillColor: col, fillOpacity: 0.22, dashArray: own.priv ? "6 4" : null, bubblingMouseEvents: false })
+      .bindTooltip(html + `<div class="ts">Click to zoom in and draw your own solar area.</div>`, { ...tip(), sticky: true })).addTo(layer);
+  }
+  const m = L.marker([f.lat, f.lon], { icon: own.priv ? PRIV_ICON : FARM_ICON, pane: "solar", keyboard: false })
+    .bindTooltip(html + `<div class="ts">Click to zoom in and draw your own solar area.</div>`, tip());
+  hit(m).addTo(layer);
+  return m;
+}
+/** Zoom to a candidate site, then a popup with its coordinates and the "Custom solar area" button. */
+function zoomToFarm(f) {
+  clearTimeout(state.clickTimer);
+  map.closePopup();
+  map.flyToBounds([[f.y0, f.x0], [f.y1, f.x1]], { paddingTopLeft: [40, 80], paddingBottomRight: [wide() ? 480 : 40, wide() ? 40 : window.innerHeight * 0.45],
+                                                maxZoom: 17, duration: 0.8 });
+  let shown = false;
+  const show = () => {
+    if (shown || state.draw) return;
+    shown = true;
+    const coord = `${f.lat.toFixed(6)}, ${f.lon.toFixed(6)}`;
+    L.popup({ minWidth: 260, maxWidth: 290, autoPanPaddingTopLeft: [20, 80], autoPanPaddingBottomRight: [wide() ? 480 : 20, 20] })
+      .setLatLng([f.lat, f.lon]).setContent(`<div class="pick">
+        <div class="pt">Solar farm candidate · ${num(f.ha, 1)} ha</div>
+        <div class="coord"><code id="pk-c" title="Latitude, longitude (WGS84)">${coord}</code><button class="btn cp" id="pk-copy" type="button">Copy</button></div>
+        <div class="pc">${dms(f.lat, "N", "S")}, ${dms(f.lon, "E", "W")} · ${esc(state.D.names[f.d])} district · about ${num(f.mw, 1)} MW, ${kwh(f.gwh * 1e6)} a year</div>
+        <button class="go farm" data-custom="1">${FARM_SVG}<span><b>Custom solar area</b><small>Draw rectangles or free shapes: land, panel area and kWh</small></span></button>
+      </div>`).openOn(map);
+  };
+  map.once("moveend", show);
+  setTimeout(show, 1300);   // in case the map was already there and did not move
+}
+
+// ---------------------------------------------------------------- custom solar area: draw rectangles or free shapes
+// Opened from a farm site's popup. Rectangle: click one corner, then the opposite corner. Free form: click each corner, then
+// click the first corner again, double-click, or press Enter. The tool stays on after each shape until Done (or Esc).
+// Shapes may not overlap or cross themselves (land would be counted twice or wrongly). Zooming out is limited while drawing.
+const DRAW_MIN_ZOOM = 12;            // about 10 km across the screen: the widest view in which corners can still be placed well
+const SNAP_PX = 10;                  // a click this close to the first corner closes a free shape
+let zoomWarnAt = 0;
+function warnZoom() {
+  if (Date.now() - zoomWarnAt < 2500) return;
+  zoomWarnAt = Date.now();
+  toast("You can't zoom out further while drawing. Press Done to leave the drawing tool, then zoom out.", 3500);
+}
+function onWheelDraw(e) { if (state.draw && e.deltaY > 0 && map.getZoom() <= map.getMinZoom() + 1e-6) warnZoom(); }
+function onKeyDraw(e) {
+  if (!state.draw || document.activeElement === $("q")) return;
+  if ((e.key === "-" || e.key === "_") && map.getZoom() <= map.getMinZoom() + 1e-6) warnZoom();
+  else if (e.key === "Enter" && state.draw.tool === "free") { e.preventDefault(); finishFree(); }
+  else if (e.key === "Backspace" && state.draw.pts.length) { e.preventDefault(); state.draw.pts.pop(); drawPreviewShape(); renderCustom(); }
+}
+let pinchD = null;
+function onTouchDraw(e) {            // a pinch that tries to go below the drawing zoom limit
+  if (!state.draw || e.touches.length !== 2) { pinchD = null; return; }
+  const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+  if (pinchD !== null && d < pinchD - 8 && map.getZoom() <= map.getMinZoom() + 1e-6) warnZoom();
+  pinchD = d;
+}
+document.addEventListener("click", (e) => {
+  if (state.draw && e.target.closest(".leaflet-control-zoom-out") && map.getZoom() <= map.getMinZoom() + 1e-6) warnZoom();
+});
+
+function startDraw() {
+  if (!state.D) { toast("The land data are still loading. Try again in a moment."); return; }
+  map.closePopup();
+  if (!state.custom) state.custom = { shapes: [], layer: L.layerGroup().addTo(map), n: 0 };
+  state.draw = { tool: state.custom.tool || "rect", pts: [], temp: L.layerGroup().addTo(map) };
+  if (map.getZoom() < DRAW_MIN_ZOOM) map.setZoom(DRAW_MIN_ZOOM);
+  map.setMinZoom(DRAW_MIN_ZOOM);
+  map.getContainer().classList.add("drawing");
+  map.on("mousemove", onMoveDraw);
+  map.getContainer().addEventListener("wheel", onWheelDraw, { passive: true });
+  map.getContainer().addEventListener("touchmove", onTouchDraw, { passive: true });
+  document.addEventListener("keydown", onKeyDraw);
+  renderCustom();
+}
+/** Done (keep=true): leave the tool, keep the shapes and the totals. keep=false: the panel is closing. */
+function endDraw(keep) {
+  if (!state.draw) return;
+  map.removeLayer(state.draw.temp);
+  state.draw = null;
+  map.setMinZoom(6);
+  map.getContainer().classList.remove("drawing");
+  map.off("mousemove", onMoveDraw);
+  map.getContainer().removeEventListener("wheel", onWheelDraw);
+  map.getContainer().removeEventListener("touchmove", onTouchDraw);
+  document.removeEventListener("keydown", onKeyDraw);
+  if (keep) renderCustom();
+}
+function clearCustom() {
+  if (state.custom) map.removeLayer(state.custom.layer);
+  state.custom = null;
+  if (!state.result && !state.dview) $("legend-extra").innerHTML = "";
+}
+function cancelShape() { state.draw.pts = []; drawPreviewShape(); renderCustom(); }
+function setTool(tool) { state.custom.tool = tool; if (state.draw) { state.draw.tool = tool; cancelShape(); } }
+
+const px = (ll) => map.latLngToContainerPoint(ll);
+function drawClick(lat, lon) {
+  const d = state.draw, pt = [lat, lon];
+  if (d.tool === "rect") {
+    if (!d.pts.length) { d.pts = [pt]; drawPreviewShape(pt); renderCustom(); return; }
+    const a = d.pts[0];
+    if (px(a).distanceTo(px(pt)) < 4) return;   // the second click of a double-click: keep waiting for the far corner
+    d.pts = [];
+    addShape("Rectangle", [[a[0], a[1]], [a[0], lon], [lat, lon], [lat, a[1]]]);
+    return;
+  }
+  if (d.pts.length >= 3 && px(d.pts[0]).distanceTo(px(pt)) <= SNAP_PX) { finishFree(); return; }
+  if (d.pts.length && px(d.pts.at(-1)).distanceTo(px(pt)) < 3) return;   // the same corner clicked twice
+  d.pts.push(pt);
+  drawPreviewShape(pt); renderCustom();
+}
+function onMoveDraw(e) { if (state.draw?.pts.length) drawPreviewShape([e.latlng.lat, e.latlng.lng]); }
+function drawPreviewShape(cursor) {
+  const d = state.draw;
+  d.temp.clearLayers();
+  if (!d.pts.length) return;
+  const style = { color: "#f5b83d", weight: 2, dashArray: "5 5", fill: true, fillColor: "#f5b83d", fillOpacity: 0.12, interactive: false };
+  if (d.tool === "rect") {
+    if (cursor) L.rectangle([d.pts[0], cursor], style).addTo(d.temp);
+    L.circleMarker(d.pts[0], { radius: 6, weight: 2, color: "#fff", fillColor: "#f5b83d", fillOpacity: 1, interactive: false }).addTo(d.temp);
+  } else {
+    L.polyline(cursor ? [...d.pts, cursor] : d.pts, { ...style, fill: false, dashArray: null }).addTo(d.temp);
+    if (cursor && d.pts.length >= 2) L.polyline([cursor, d.pts[0]], { ...style, fill: false, opacity: 0.5 }).addTo(d.temp);
+    d.pts.forEach((p, i) => L.circleMarker(p, { radius: i === 0 ? 6 : 4, weight: 2, color: "#fff", fillColor: "#f5b83d", fillOpacity: 1, interactive: false }).addTo(d.temp));
+  }
+}
+function finishFree() {
+  const d = state.draw;
+  const ring = d.pts.filter((p, i, a) => i === 0 || px(p).distanceTo(px(a[i - 1])) >= 3);
+  if (ring.length < 3) { toast("A free shape needs at least 3 corners. Click each corner of the land."); return; }
+  if (ringSelfIntersects(ring)) { toast("The edges of this shape cross each other. Draw it again without crossing lines."); cancelShape(); return; }
+  d.pts = [];
+  addShape("Free shape", ring);
+}
+function addShape(type, ring) {
+  const c = ring.reduce((s, p) => [s[0] + p[0] / ring.length, s[1] + p[1] / ring.length], [0, 0]);
+  const district = inOdisha(c[0], c[1]);
+  if (!district) { toast("This shape is outside Odisha. The data cover Odisha's 30 districts only."); drawPreviewShape(); renderCustom(); return; }
+  if (state.custom.shapes.some((s) => ringsOverlap(s.ring, ring))) {
+    toast("This shape overlaps one you already drew, so that land would be counted twice. Draw it beside the other one.", 4000);
+    drawPreviewShape(); renderCustom(); return;
+  }
+  const r = customSolar(state.D, district, polygonAreaM2(ring));
+  if (r.area_m2 < 1) { toast("That shape is too small to measure."); drawPreviewShape(); renderCustom(); return; }
+  const n = ++state.custom.n;
+  const layer = L.polygon(ring, { color: "#f5b83d", weight: 2, fillColor: "#f5b83d", fillOpacity: 0.25, interactive: false })
+    .bindTooltip(`#${n} · ${areaTxt(r.area_m2)}`, { permanent: true, direction: "center", className: "shape-label", interactive: false });
+  state.custom.layer.addLayer(layer);
+  state.custom.shapes.push({ n, type, ring, layer, ...r });
+  drawPreviewShape(); renderCustom();
+}
+function undoShape() { const s = state.custom.shapes.pop(); if (s) state.custom.layer.removeLayer(s.layer); renderCustom(); }
+function clearShapes() { state.custom.shapes = []; state.custom.layer.clearLayers(); if (state.draw) cancelShape(); else renderCustom(); }
+const areaTxt = (m2) => (m2 >= 1e4 ? `${num(m2 / 1e4, 2)} ha` : `${num(m2)} m²`);
+
+function renderCustom() {
+  const cu = state.custom, d = state.draw, shapes = cu.shapes, tool = d ? d.tool : cu.tool || "rect";
+  const T = shapes.reduce((t, s) => ({ m2: t.m2 + s.area_m2, panel: t.panel + s.panel_m2, kwp: t.kwp + s.kwp, mods: t.mods + s.modules, kwh: t.kwh + s.kwh_year }),
+                          { m2: 0, panel: 0, kwp: 0, mods: 0, kwh: 0 });
+  const how = tool === "rect" ? "Click one corner of the land, then the opposite corner."
+                              : "Click each corner of the land. Close the shape by clicking the first corner, double-clicking or pressing Enter.";
+  const step = d && d.pts.length ? (tool === "rect" ? "Now click the opposite corner (Esc cancels)." : `${d.pts.length} ${d.pts.length === 1 ? "corner" : "corners"} placed · Backspace removes the last · Esc cancels`) : "";
+  let html = d ? `<div class="seg" role="radiogroup" aria-label="Shape" style="margin-bottom:10px">
+        <button role="radio" data-tool="rect" aria-checked="${tool === "rect"}">▭ Rectangle</button>
+        <button role="radio" data-tool="free" aria-checked="${tool === "free"}">✎ Free form</button></div>
+      <div class="card"><b>Drawing is on.</b> ${how}${step ? `<div class="ts" style="margin-top:4px">${step}</div>` : ""}
+        <div class="ts" style="margin-top:4px">Draw as many shapes as you like; the tool stays on until you press Done.</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+        ${tool === "free" && d.pts.length >= 3 ? '<button class="btn" data-cu="finish">Finish shape</button>' : ""}
+        <button class="btn" data-cu="undo" ${shapes.length ? "" : "disabled"}>Undo last shape</button>
+        <button class="btn" data-cu="clear" ${shapes.length ? "" : "disabled"}>Clear all</button>
+        <button class="btn primary" data-cu="done">Done</button></div>`
+    : `<div style="display:flex;gap:8px;margin-bottom:10px"><button class="btn primary" data-cu="more">Draw more shapes</button>
+        <button class="btn" data-cu="clear" ${shapes.length ? "" : "disabled"}>Clear all</button></div>`;
+  if (shapes.length) {
+    html += `<div class="hero"><div class="big" style="color:var(--sun)">${kwh(T.kwh)} <small>a year</small></div>
+        <div class="sub">from ${num(T.kwp / 1000, 2)} MW of panels on ${areaTxt(T.m2)} of land (${shapes.length} ${shapes.length === 1 ? "shape" : "shapes"}) · about ${kwh(T.kwh / 12)} a month</div></div>
+      <div class="grid2">
+        <div class="stat"><div class="v">${areaTxt(T.m2)}</div><div class="l">total land drawn (${num(T.m2)} m², ${num(T.m2 / 4046.86, 2)} acres)</div></div>
+        <div class="stat sun"><div class="v">${num(T.panel)} m²</div><div class="l">solar panel area: ${num(T.mods)} modules of ${MODULE.wp} W (${num(T.panel / T.m2 * 100, 0)}% of the land)</div></div>
+        <div class="stat sun"><div class="v">${num(T.kwp)} kW</div><div class="l">capacity (${num(T.kwp / 1000, 2)} MW)</div></div>
+        <div class="stat sun"><div class="v">${kwh(T.kwh / 365)}</div><div class="l">a day on average</div></div></div>
+      <div class="sect">Shapes</div><div class="list">` +
+      shapes.map((s) => `<div class="item" style="cursor:default"><span><span class="t">#${s.n} ${s.type} · ${areaTxt(s.area_m2)}</span><br>
+          <span class="s">${esc(s.district)} · panels ${num(s.panel_m2)} m² · ${num(s.kwp)} kW</span></span>
+          <span class="r"><b>${kwh(s.kwh_year)}</b><br><span class="s">a year</span></span></div>`).join("") + "</div>";
+  } else {
+    html += `<div class="note">No shapes yet. ${d ? how : "Press Draw more shapes to start."}</div>`;
+  }
+  const P = state.D.P, F = state.D.F, mArea = MODULE.length_m * MODULE.width_m;
+  html += `<div class="warn">A first estimate for land you choose, not a site check: slope, shade, ownership, land use and the grid connection are not
+      checked here. Look at the land on the satellite view and check the plots on Bhulekh.</div>
+    <div class="src">Area on the map's sphere (WGS84 mean radius). Capacity: ${F.ha_per_mw} ha of land per MW (${esc(state.D.meta.farm_ha_per_mw_source)}), as the solar farm
+      screening. Electricity: kW × the district's sunshine (NASA POWER, kWh/m²/day) × 365 × performance ratio ${P.performance_ratio}. Panel area: ${MODULE.wp} W modules of
+      ${MODULE.length_m} × ${MODULE.width_m} m (${num(mArea, 2)} m² each), the module of the project's home-solar data (Vikram Solar PARADEA datasheet); an assumption,
+      the rest of the land is spacing between rows, access and equipment.</div>`;
+  openSheet("custom", "Solar area you draw", "Custom solar area", html);
+  const body = $("sh-body");
+  body.querySelectorAll("[data-tool]").forEach((b) => b.addEventListener("click", () => setTool(b.dataset.tool)));
+  body.querySelector('[data-cu="finish"]')?.addEventListener("click", finishFree);
+  body.querySelector('[data-cu="undo"]')?.addEventListener("click", undoShape);
+  body.querySelector('[data-cu="clear"]')?.addEventListener("click", clearShapes);
+  body.querySelector('[data-cu="done"]')?.addEventListener("click", () => endDraw(true));
+  body.querySelector('[data-cu="more"]')?.addEventListener("click", startDraw);
+  $("legend-extra").innerHTML = `<div class="lgd"><span class="k-sq" style="background:rgba(245,184,61,.35);border:2px solid #f5b83d"></span>Your custom solar area</div>`;
+}
+
 let farmMarkers = new Map();
 function drawFarm(a) {
   const names = state.D.names;
   farmMarkers = new Map();
   for (const f of a.farms_all) {
     if (f.ok) continue;
-    L.rectangle([[f.y0, f.x0], [f.y1, f.x1]], { pane: "analysis", weight: 1, color: "#8792a8", dashArray: "3 4", fillOpacity: 0, opacity: 0.7, bubblingMouseEvents: false })
-      .bindTooltip(`<div class="tt">Open land, ${num(f.ha)} ha</div><div class="ts">Does not pass the screening: ${WHY[f.why] || f.why}</div>`, { ...tip(), sticky: true }).addTo(resultLayer);
+    // a dot, not the patch's bounding box: the box covered far more land than the patch (often farmland)
+    L.circleMarker([f.lat, f.lon], { pane: "analysis", radius: 3.5, weight: 1, color: "#8792a8", fillColor: "#8792a8", fillOpacity: 0.5, bubblingMouseEvents: false })
+      .bindTooltip(`<div class="tt">Open land, ${num(f.ha)} ha</div><div class="ts">Does not pass the screening: ${WHY[f.why] || f.why}</div>`, tip()).addTo(resultLayer);
   }
-  const farmIcon = L.divIcon({ className: "plant-ic", html: PLANT_SVG.replaceAll("#3aa0ff", "#4cd18a"), iconSize: [24, 24], iconAnchor: [12, 12] });
-  for (const f of a.farms) {
-    const html = `<div class="tt">Solar farm candidate · ${num(f.ha, 1)} ha</div>
-      <div>About <b>${num(f.mw, 1)} MW</b> · <b>${kwh(f.gwh * 1e6)}</b> a year</div>
-      <div class="ts">Slope (90th pct.) ${num(f.slope, 1)}% · ${num(f.sub_km, 1)} km to a ${f.kv ? f.kv + " kV " : ""}substation · ${esc(names[f.d])}</div>
-      <div class="ts">Outline = bounding box of the patch, not its exact shape.</div>`;
-    L.rectangle([[f.y0, f.x0], [f.y1, f.x1]], { pane: "analysis", weight: 2, color: "#4cd18a", fillColor: "#4cd18a", fillOpacity: 0.18, bubblingMouseEvents: false })
-      .bindTooltip(html, { ...tip(), sticky: true }).addTo(resultLayer);
-    const m = L.marker([f.lat, f.lon], { icon: farmIcon, pane: "solar", keyboard: false }).bindTooltip(html, tip()).addTo(resultLayer);
-    farmMarkers.set(f.id, m);
-  }
+  for (const f of a.farms) farmMarkers.set(f.id, drawFarmSite(f, resultLayer));
   const s = a.substation;
   if (s) {
     L.polyline([[a.lat, a.lon], [s.lat, s.lon]], { pane: "analysis", color: "#ffd84d", weight: 1.6, dashArray: "2 6", interactive: false }).addTo(resultLayer);
@@ -391,8 +825,9 @@ function drawFarm(a) {
       .bindTooltip(`<div class="tt">Nearest substation in OSM${s.name ? ": " + esc(s.name) : ""}</div><div class="ts">${num(s.dist_km, 1)} km from the pin${s.kv ? " · " + s.kv + " kV" : ""}</div>`, tip())
       .addTo(resultLayer);
   }
-  $("legend-extra").innerHTML = `<div class="lgd"><span class="k-sq" style="background:rgba(76,209,138,.45);border:2px solid #4cd18a"></span>Open land that passes the screening</div>
-    <div class="lgd"><span class="k-sq" style="border:1.5px dashed #8792a8"></span>Open land that does not pass</div>
+  $("legend-extra").innerHTML = `<div class="lgd"><span class="k-sq" style="background:rgba(76,209,138,.45);border:2px solid #4cd18a"></span>Candidate site (its own land only)</div>
+    <div class="lgd"><span class="k-sq" style="background:rgba(195,155,255,.45);border:2px dashed ${PRIVATE_COLOR}"></span>Candidate on land OSM marks private</div>
+    <div class="lgd"><span class="k-sq" style="background:#8792a8;border-radius:50%;width:8px;height:8px;margin:0 4px"></span>Open land that does not pass</div>
     <div class="lgd"><span style="width:16px;text-align:center">⚡</span>Nearest substation (OSM)</div>`;
 }
 
@@ -416,6 +851,19 @@ function rooftopHTML(a) {
     <div class="stat sun"><div class="v">${kwh(r.potential_mwh * 1000).replace(" kWh", "")}</div><div class="l">kWh a year from those roofs${r.potential_mwh >= 1000 ? ` (${num(r.potential_gwh, 1)} GWh)` : ""}</div></div>
     <div class="stat"><div class="v">${num(a.big.length)}</div><div class="l">listed large roofs (≥ ${meta.grid.big_min_m2} m²), ${num(a.big_free)} with no solar mapped</div></div>
     <div class="stat solar"><div class="v">${num(a.osm.length)}</div><div class="l">solar sites mapped in OpenStreetMap in the circle</div></div></div>`;
+  html += `<div class="note"><b>On the map:</b> the <b style="color:#ff9f43">orange dots</b> are large roofs (≥ ${meta.grid.big_min_m2} m², such as
+    schools, offices, warehouses and sheds), the ${num(meta.grid.top_n)} largest in each district, taken from satellite building outlines. A dot is
+    <b style="color:#3aa0ff">blue</b> when OpenStreetMap shows solar on or next to that roof. Orange only means no one has mapped panels there, not that it
+    has none. Hover a dot for its size, kW and yearly kWh, or click a roof in the list to zoom to it. The bigger pulsing dot is your pin, the centre of
+    the circle. These roofs are candidates, not checked on the ground: some may not be real buildings or usable roofs.</div>`;
+  const rf = meta.roof_filter, pend = pendingHides().length;
+  html += `<div class="card"><b>Greenhouses and farm sheds.</b> Long, narrow outlines (at most ${num(P.shed_max_width_m)} m wide and
+    ${num(P.shed_min_length_ratio)} times longer), the usual shape of polytunnel greenhouses and poultry sheds, are already left off the list
+    (${num(rf.long_shed)} of ${num(rf.before)} in Odisha${rf.hidden_by_hand ? `, plus ${num(rf.hidden_by_hand)} hidden by hand` : ""}). The shape rule misses square polyhouses
+    and shade-nets: if an orange dot is one, switch to <b>Satellite</b>, click the dot and hide it.
+    ${pend ? `<div style="margin-top:8px">You hid <b>${num(pend)}</b> ${pend === 1 ? "roof" : "roofs"} in this browser. To remove ${pend === 1 ? "it" : "them"} for everyone, download the list,
+      save it as <code>app/data/roof_exclusions.csv</code> and rebuild the site (<code>python src/build_site.py</code>).</div>
+      <div style="display:flex;gap:8px;margin-top:8px"><button class="btn primary" data-hr="dl">Download roof_exclusions.csv</button><button class="btn" data-hr="undo">Undo last</button></div>` : ""}</div>`;
   if (a.big.length) {
     html += `<div class="sect">Largest roofs here: good first calls (schools, offices, sheds)</div><div class="list">` +
       a.big.slice(0, 6).map((b, i) => `<button class="item" data-roof="${i}"><span><span class="t">${num(b.a)} m² roof</span><br><span class="s">${num(b.dist, 1)} km from the pin · ${b.k ? "solar mapped (OSM)" : "no solar mapped"}</span></span>
@@ -452,12 +900,16 @@ function farmHTML(a) {
   }
   if (a.farms.length) {
     html += `<div class="sect">Candidate sites (click to zoom)</div><div class="list">` +
-      a.farms.slice(0, 8).map((p) => `<button class="item" data-farm="${p.id}"><span><span class="t">${num(p.ha, 1)} ha</span><br><span class="s">slope ${num(p.slope, 1)}% · ${num(p.sub_km, 1)} km to substation</span></span>
+      a.farms.slice(0, 8).map((p) => `<button class="item" data-farm="${p.id}"><span><span class="t">${num(p.ha, 1)} ha</span>${p.priv > 0 ? ` <b class="own-priv">· private (OSM)</b>` : ""}<br><span class="s">slope ${num(p.slope, 1)}% · cropland ${num(p.crop, 1)}% ·${num(p.sub_km, 1)} km to substation</span></span>
         <span class="r"><b>${num(p.mw, 1)} MW</b><br><span class="s">${kwh(p.gwh * 1e6)}/yr</span></span></button>`).join("") + "</div>";
   }
-  return html + `<div class="warn">Screening candidates, not sites: satellite land cover cannot show who owns the land or how it is used (grazing, fallow,
-    forest land without trees). Outlines are bounding boxes. MW is indicative.</div>
-    <div class="src">Default screening: open land (shrub, grass, bare ground), patch ≥ ${fp.min_area_ha} ha, slope (90th percentile) ≤ ${fp.max_slope_pct}%,
+  const ow = meta.farm_ownership, ol = meta.farm_outlines;
+  return html + `<div class="warn">Screening candidates, not sites: satellite land cover cannot show how land is used (grazing, fallow fields that look
+    like grassland, forest land without trees), so check every site on imagery. Ownership is marked only where OpenStreetMap tags it
+    (${num(ow.osm_areas_used.private + ow.osm_areas_used.public)} tagged areas in Odisha, snapshot ${esc(ow.osm_base.slice(0, 10))}); private land stays a candidate
+    but is marked. "Not known" is the normal case: check the plots on Bhulekh. Outlines are each site's own 1-ha cells
+    (${num(ol.without_outline)} of ${num(ol.targets)} sites could not be outlined exactly and show a marker only). MW is indicative.</div>
+    <div class="src">Default screening: open land (shrub, grass, bare ground) with cropland ≤ ${fp.max_crop_share_pct}% of the patch, patch ≥ ${fp.min_area_ha} ha, slope (90th percentile) ≤ ${fp.max_slope_pct}%,
     ≤ ${fp.max_substation_km} km to an OSM substation, outside OSM protected areas, ≥ ${fp.min_dist_solar_plant_km} km from a mapped solar plant.
     ${fp.ha_per_mw} ha per MW (${esc(meta.farm_ha_per_mw_source)}). kWh = MW × ${num(a.yield_kwh_per_kwp)} kWh per kW a year (NASA POWER sunshine, performance ratio ${P.performance_ratio}).
     Land cover © ESA WorldCover 2021 (CC BY 4.0); slope from Copernicus DEM GLO-90 (© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the EU and ESA); OSM (ODbL).</div>`;
@@ -470,6 +922,8 @@ function showAnalysis() {
             tabsHTML(mode) + (mode === "farm" ? farmHTML(a) : rooftopHTML(a)) + cross);
   const body = $("sh-body");
   body.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => { if (b.dataset.mode !== state.mode) runAnalysis(b.dataset.mode); }));
+  body.querySelector('[data-hr="dl"]')?.addEventListener("click", downloadHides);
+  body.querySelector('[data-hr="undo"]')?.addEventListener("click", undoHide);
   body.querySelectorAll("[data-roof]").forEach((el) => el.addEventListener("click", () => {
     const b = a.big[+el.dataset.roof]; map.flyTo([b.lat, b.lon], 18, { duration: 0.8 });
   }));
@@ -480,29 +934,116 @@ function showAnalysis() {
   }));
 }
 
-function showDistrict(name) {
-  const d = state.base.districts[name], meta = state.base.meta, tr = meta.state.tracker;
+// ---------------------------------------------------------------- double-click: everything in one district
+// Rooftop and solar-farm POSSIBILITIES (candidates, upper bounds) for the whole district, drawn together, plus what is already
+// there. Thousands of grid cells per district go on one canvas (no hover there; style.css lets the mouse through it).
+let districtView = null, dvFarmMarkers = new Map();
+const cellCanvas = L.canvas({ pane: "analysis", padding: 0.3 });
+function clearDistrictView() {
+  if (districtView) { map.removeLayer(districtView); districtView = null; }
+  state.dview = null;
+  if (!state.result && !state.custom) $("legend-extra").innerHTML = "";
+}
+async function showDistrictSolar(name) {
+  const token = ++state.dviewToken;
+  if (state.draw) endDraw(false);
+  clearCustom(); clearAnalysis(); clearPin(); clearDistrictView();
   selectDistrict(name); showStateOutline(false);
+  districtLayer.eachLayer((l) => {
+    if (l.feature.properties.district === name)
+      map.flyToBounds(l.getBounds(), { paddingTopLeft: [20, 70], paddingBottomRight: [wide() ? 480 : 20, wide() ? 20 : window.innerHeight * 0.55], duration: 0.8 });
+  });
+  openSheet("district", "District · all solar", esc(name), `<div class="note">Loading the roofs and open land of ${esc(name)}…</div>`);
+  let D;
+  try { D = await loadHeavy(); } catch {
+    if (token === state.dviewToken) toast("The roof and land data could not load. Check the connection and try again.");
+    return;
+  }
+  if (token !== state.dviewToken || state.sheet !== "district") return;   // the user moved on while the data loaded
+  const a = analyseDistrict(visibleData(D), name);
+  if (!a.ok) { toast(a.reason); return; }
+  state.dview = a;
+  drawDistrictSolar(a);
+  showDistrictSheet(a);
+}
+
+function roofTip(b) {
+  return `<div class="tt">Large roof · ${num(b.a)} m²</div><div>About <b>${num(b.kwp)} kW</b> of panels · ${kwh(b.mwh * 1000)} a year</div>
+    <div class="ts">#${b.r} largest in ${esc(state.D.names[b.d])} · ${b.k ? "solar mapped on or next to it (OSM)" : "no solar mapped in OSM (it may still have panels)"}</div>
+    <div class="ts">A candidate from satellite building outlines, not checked on the ground.</div>`;
+}
+function drawDistrictSolar(a) {
+  const g = state.D.grid.grid_deg;
+  districtView = L.layerGroup().addTo(map);
+  const col = rampFor(a.cells.map((c) => c.home));
+  for (const c of a.cells) {
+    if (!c.cand) continue;
+    L.rectangle([[c.lat - g / 2, c.lon - g / 2], [c.lat + g / 2, c.lon + g / 2]],
+      { renderer: cellCanvas, interactive: false, stroke: false, fillColor: col(c.home), fillOpacity: 0.5 }).addTo(districtView);
+  }
+  for (const f of a.farms_all) {
+    if (f.ok) continue;
+    L.circleMarker([f.lat, f.lon], { renderer: cellCanvas, interactive: false, radius: 3, weight: 1, color: "#8792a8", fillColor: "#8792a8", fillOpacity: 0.55 })
+      .addTo(districtView);
+  }
+  for (const b of a.big) {
+    pinnable(L.circleMarker([b.lat, b.lon], { pane: "analysis", radius: 4.5, weight: 1.5, color: "#fff", fillColor: b.k ? "#3aa0ff" : "#ff9f43",
+                                              fillOpacity: 1, bubblingMouseEvents: false })
+      .bindTooltip(roofTip(b) + `<div class="ts">Click for its coordinates.</div>`, tip()), b.lat, b.lon, `Large roof · ${num(b.a)} m²`).addTo(districtView);
+  }
+  dvFarmMarkers = new Map(a.farms.map((f) => [f.id, drawFarmSite(f, districtView)]));
+  const dot = (c) => `<span class="k-sq" style="background:${c};border:2px solid #fff;border-radius:50%;width:11px;height:11px"></span>`;
+  $("legend-extra").innerHTML = `<div class="lgd"><span class="k-sq" style="background:linear-gradient(90deg,${RAMP.join(",")})"></span>Home-size roofs per 1.1 km square (brighter = more)</div>
+    <div class="lgd">${dot("#ff9f43")}Large roof (≥ ${state.D.meta.grid.big_min_m2} m²), no solar mapped</div>
+    <div class="lgd">${dot("#3aa0ff")}Large roof with solar mapped (OSM)</div>
+    <div class="lgd"><span class="k-sq" style="background:rgba(76,209,138,.45);border:2px solid #4cd18a"></span>Solar farm candidate site</div>
+    <div class="lgd"><span class="k-sq" style="background:#8792a8;border-radius:50%;width:8px;height:8px;margin:0 4px"></span>Open land that does not pass</div>`;
+}
+
+function showDistrictSheet(a) {
+  const name = a.district, d = state.base.districts[name], meta = state.base.meta, tr = meta.state.tracker, P = state.D.P;
   const conv = Math.max(0, Math.min(100, d.conversion_pct || 0));
-  const html = `<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><span class="chip ${esc(d.tier)}">${esc(d.tier)} priority</span>
+  let html = `<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><span class="chip ${esc(d.tier)}">${esc(d.tier)} priority</span>
       <span class="note" style="margin:0">#${d.rank} of 30 districts to focus on</span></div>
-    <div class="hero"><div class="big">${num(d.installs)} <small>rooftop systems installed</small></div>
-      <div class="sub">${num(d.capacity_mw, 1)} MW · ${num(d.added_7d)} added in the last 7 days · average ${num(d.avg_kw, 2)} kW</div></div>
+    <div class="hero"><div class="big" style="color:var(--sun)">${num(d.potential_mw)} <small>MW possible on rooftops</small></div>
+      <div class="sub">${num(d.candidates)} candidate roofs (${num(a.roofs.home)} home-size, ${num(a.roofs.larger)} larger) · about ${kwh(d.potential_gwh * 1e6)} a year · upper bound</div></div>
+    <div class="hero"><div class="big" style="color:var(--farm)">${num(d.farm_mw)} <small>MW possible as solar farms</small></div>
+      <div class="sub">${num(d.farm_patches)} of ${num(d.farm_patches_all)} open-land patches pass the screening (${num(d.farm_ha)} ha) · about ${kwh(d.farm_gwh * 1e6)} a year</div></div>
+    <div class="note">Two separate possibilities on different land, so they are not added together. Both are drawn on the map: click any spot,
+      roof or site for its exact coordinates; click a farm site to zoom in and draw your own solar area.</div>
     <div class="grid2">
-      <div class="stat"><div class="v">${num(d.applications)}</div><div class="l">applications</div></div>
-      <div class="stat"><div class="v">${pct(d.conversion_pct, 0)}</div><div class="l">of applications installed</div><div class="bar"><i style="width:${conv}%"></i></div></div>
-      <div class="stat sun"><div class="v">${num(d.potential_mw)} MW</div><div class="l">rooftop potential (${num(d.candidates)} roofs, upper bound)</div></div>
-      <div class="stat sun"><div class="v">${pct(d.penetration_pct, 2)}</div><div class="l">of that potential used so far</div></div>
-      <div class="stat farm"><div class="v">${num(d.farm_mw)} MW</div><div class="l">solar farm land passing the screening (${num(d.farm_patches)} patches, ${kwh(d.farm_gwh * 1e6)}/yr)</div></div>
-      <div class="stat solar"><div class="v">${d.osm_panels + d.osm_plants}</div><div class="l">solar sites mapped in OSM (${d.osm_panels} panel arrays, ${d.osm_plants} plants)</div></div>
+      ${a.home.system_kw !== null ? `<div class="stat sun"><div class="v">${num(a.home.system_kw, 1)} kW</div><div class="l">typical home system here (${num(a.home.avg_roof_m2)} m² roof) → ${kwh(a.home.kwh_year)} a year</div></div>` : ""}
+      <div class="stat"><div class="v">${num(a.big.length)}</div><div class="l">listed large roofs (≥ ${meta.grid.big_min_m2} m²), ${num(a.big_free)} with no solar mapped</div></div>
+      <div class="stat solar"><div class="v">${a.osm_panels + a.osm_plants}</div><div class="l">solar already mapped in OSM (${a.osm_panels} panel arrays, ${a.osm_plants} plants)</div></div>
+      <div class="stat"><div class="v">${num(d.installs)}</div><div class="l">rooftop systems installed (${num(d.capacity_mw, 1)} MW, tracker)</div></div>
+      <div class="stat"><div class="v">${pct(d.conversion_pct, 0)}</div><div class="l">of ${num(d.applications)} applications installed</div><div class="bar"><i style="width:${conv}%"></i></div></div>
+      <div class="stat sun"><div class="v">${pct(d.penetration_pct, 2)}</div><div class="l">of rooftop potential used so far</div></div>
       <div class="stat"><div class="v">${num(d.ghi, 2)}</div><div class="l">kWh/m²/day of sunshine (NASA POWER) → ${num(d.yield)} kWh per kW a year</div></div>
-      <div class="stat"><div class="v">${d.gap_pct > 0 ? "+" : ""}${pct(d.gap_pct, 0)}</div><div class="l">installs vs districts with a similar building stock</div></div></div>
-    <div class="sect">Suggested focus (rules of thumb, not validated)</div><ul class="recs">${d.recs.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>
+      <div class="stat"><div class="v">${d.gap_pct > 0 ? "+" : ""}${pct(d.gap_pct, 0)}</div><div class="l">installs vs districts with a similar building stock</div></div></div>`;
+  if (a.farms.length) {
+    html += `<div class="sect">Solar farm candidate sites (click to zoom)</div><div class="list">` +
+      a.farms.slice(0, 8).map((p) => `<button class="item" data-farm="${p.id}"><span><span class="t">${num(p.ha, 1)} ha</span>${p.priv > 0 ? ` <b class="own-priv">· private (OSM)</b>` : ""}<br><span class="s">${p.lat.toFixed(5)}, ${p.lon.toFixed(5)} · ${num(p.sub_km, 1)} km to substation</span></span>
+        <span class="r"><b>${num(p.mw, 1)} MW</b><br><span class="s">${kwh(p.gwh * 1e6)}/yr</span></span></button>`).join("") + "</div>";
+  }
+  if (a.big.length) {
+    html += `<div class="sect">Largest roofs (click to zoom)</div><div class="list">` +
+      a.big.slice(0, 6).map((b, i) => `<button class="item" data-roof="${i}"><span><span class="t">${num(b.a)} m² roof</span><br><span class="s">${b.lat.toFixed(5)}, ${b.lon.toFixed(5)} · ${b.k ? "solar mapped (OSM)" : "no solar mapped"}</span></span>
+        <span class="r"><b>${num(b.kwp)} kW</b><br><span class="s">${kwh(b.mwh * 1000)}/yr</span></span></button>`).join("") + "</div>";
+  }
+  html += `<div class="sect">Suggested focus (rules of thumb, not validated)</div><ul class="recs">${d.recs.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>
     ${d.coverage_flag ? '<div class="warn">Building outlines look incomplete in this district: check coverage before acting on roof numbers.</div>' : ""}
-    <div class="card">Use the pin's menu to analyse <b>Rooftop solar</b> or a <b>Solar farm</b> around the spot you clicked.</div>
-    <div class="src">Installs, applications, MW: PM Surya Ghar tracker (third-party, reads pmsuryaghar.gov.in), ${dateTxt(tr.as_on)}. Official state figure:
-      ${num(meta.state.official.installs)} installs on ${dateTxt(meta.state.official.as_on)} (Lok Sabha USQ 1698). Potential and priority: the app's default assumptions.</div>`;
-  openSheet("district", "District", esc(name), html);
+    <div class="warn">Possibilities, not surveys: rooftop numbers are an upper bound from building outlines (roof material, shading and strength are not
+      in the data), and farm sites are screening candidates to check on imagery and on Bhulekh.</div>
+    <div class="src">Installs, applications, MW installed: PM Surya Ghar tracker (third-party, reads pmsuryaghar.gov.in), ${dateTxt(tr.as_on)}. Official state figure:
+      ${num(meta.state.official.installs)} installs on ${dateTxt(meta.state.official.as_on)} (Lok Sabha USQ 1698). Potential: default assumptions (${num(P.usable_fraction * 100)}% of a roof usable,
+      ${num(P.m2_per_kwp)} m² per kW; ${state.D.F.ha_per_mw} ha of land per MW; performance ratio ${P.performance_ratio}). Buildings: Google-Microsoft Open Buildings by VIDA (ODbL);
+      land cover ESA WorldCover 2021 (CC BY 4.0); OSM (ODbL).</div>`;
+  openSheet("district", "District · all solar", esc(name), html);
+  const body = $("sh-body");
+  body.querySelectorAll("[data-farm]").forEach((el) => el.addEventListener("click", () => zoomToFarm(a.farms.find((x) => x.id === +el.dataset.farm))));
+  body.querySelectorAll("[data-roof]").forEach((el) => el.addEventListener("click", () => {
+    const b = a.big[+el.dataset.roof]; map.flyTo([b.lat, b.lon], 18, { duration: 0.8 });
+  }));
 }
 
 function showState() {
@@ -527,9 +1068,7 @@ function showState() {
     <div class="src">Priority: a weighted rank of four signals (adoption gap, low use of potential, low conversion, untapped MW), default weights.</div>`;
   openSheet("state", "State", "Odisha", html);
   $("sh-body").querySelectorAll("[data-dist]").forEach((el) => el.addEventListener("click", () => {
-    const n = el.dataset.dist;
-    districtLayer.eachLayer((l) => { if (l.feature.properties.district === n) map.flyToBounds(l.getBounds(), { paddingTopLeft: [40, 80], paddingBottomRight: [wide() ? 480 : 40, 40], duration: 0.8 }); });
-    showDistrict(n);
+    showDistrictSolar(el.dataset.dist);
   }));
 }
 
@@ -539,8 +1078,10 @@ function showAbout() {
     <div class="note" style="color:var(--text)">Where solar is in Odisha today, and where more could go: on rooftops and on open land.</div>
     <div class="sect">How to use it</div>
     <ul class="recs"><li><b>Hover</b> a district or a city to see its name and solar numbers.</li>
-      <li><b>Click</b> a spot (or search a place) to see the district's stats and drop a pin, then choose <b>Rooftop solar</b> or <b>Solar farm</b>.</li>
-      <li><b>Double-click</b> the map (or the chart button) for the Odisha totals. <b>Esc</b> or × closes and clears.</li></ul>
+      <li><b>Click</b> (tap) a spot, or search a place, for its exact coordinates (with a Copy button), then choose <b>Rooftop solar</b> or <b>Solar farm</b> around it.</li>
+      <li><b>Double-click</b> (double-tap) a district to see all of its solar possibilities at once: rooftops and solar farm sites, with the district's numbers.</li>
+      <li>Click a <b>solar farm site</b> to zoom in to it, then <b>Custom solar area</b>: draw rectangles or free shapes on the land to get its area, the panel area and the electricity it could make. Press <b>Done</b> when finished.</li>
+      <li>The chart button shows the Odisha totals. <b>Esc</b> or × closes and clears. Only one panel shows at a time.</li></ul>
     <div class="sect">On the map</div>
     <ul class="recs"><li><span style="color:var(--solar)">Blue dots</span>: solar panels mapped in OpenStreetMap; panel icons: solar plants. Only ${m.state.osm_panels + m.state.osm_plants} are mapped,
       against ${num(m.state.tracker.installs)} installations, so most panels are not shown. Nobody publishes where each rooftop system is.</li>
@@ -563,9 +1104,7 @@ function showAbout() {
 $("t-state").addEventListener("click", () => { firstUse(); if (state.sheet === "state") closeSheet(); else showState(); });
 $("t-about").addEventListener("click", () => { if (state.sheet === "about") closeSheet(); else showAbout(); });
 $("t-review").addEventListener("click", () => { firstUse(); if (state.sheet === "review") closeSheet(); else { closeSheet(); review.enter(); } });
-$("t-layers").addEventListener("click", () => {
-  const p = $("layers"), open = p.hidden; p.hidden = !open; $("t-layers").setAttribute("aria-expanded", String(open));
-});
+$("t-layers").addEventListener("click", () => setLayers($("layers").hidden));
 function setBase(which) {
   document.querySelectorAll("[data-base]").forEach((x) => x.setAttribute("aria-checked", String(x.dataset.base === which)));
   if (which === "sat") { map.removeLayer(baseMap); baseSat.addTo(map); } else { map.removeLayer(baseSat); baseMap.addTo(map); }
@@ -576,13 +1115,14 @@ $("l-cities").addEventListener("change", (e) => { if (cityLayer) { if (e.target.
 $("l-subs").addEventListener("change", (e) => { drawSubs(e.target.checked).catch(() => toast("Substations could not load.")); });
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || document.activeElement === $("q")) return;
-  if (!$("layers").hidden) { $("layers").hidden = true; $("t-layers").setAttribute("aria-expanded", "false"); return; }
+  if (!$("layers").hidden) { setLayers(false); return; }
+  if (state.draw) { if (state.draw.pts.length) cancelShape(); else endDraw(true); return; }
   if (state.popupOpen) { map.closePopup(); return; }   // (a closing popup stays in the DOM while it fades, so track it)
   if (state.review) { review.escape(); return; }       // Esc cancels the current review step, never the whole review
   if (state.sheet) closeSheet();
 });
 document.addEventListener("mousedown", (e) => {
-  if (!$("layers").hidden && !$("layers").contains(e.target) && !$("t-layers").contains(e.target)) { $("layers").hidden = true; $("t-layers").setAttribute("aria-expanded", "false"); }
+  if (!$("layers").hidden && !$("layers").contains(e.target) && !$("t-layers").contains(e.target)) setLayers(false);
 });
 
 // ---------------------------------------------------------------- search: place names (OSM) or "lat, lon"
@@ -676,5 +1216,5 @@ q.addEventListener("blur", () => setTimeout(closeSugg, 120));
   // fetch the analysis data in the background so the first analysis is instant
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 600));
   idle(() => { loadHeavy().catch(() => {}); loadPlaces(); });
-  window.__solarMap = { map, state, solarMarkers, ready: () => loadHeavy() };   // used by the browser test
+  window.__solarMap = { map, state, solarMarkers, ready: () => loadHeavy(), hiddenRoofs: () => hiddenRoofs };   // used by the browser test
 })();

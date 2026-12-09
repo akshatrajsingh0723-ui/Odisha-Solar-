@@ -1,0 +1,33 @@
+order,place,lat,lon,place_type,status
+1,Angul,20.8382,85.0974,town,needs_imagery
+2,Athmallik,20.7218,84.5348,town,needs_imagery
+3,Bajrakote,21.2145,85.0428,village,needs_imagery
+4,Bantala,20.7407,85.0672,village,needs_imagery
+5,Barnapal,20.8414,85.2156,suburb,needs_imagery
+6,Biswanathpur,20.85,85.2101,town,needs_imagery
+7,Boinda,20.9219,84.753,village,needs_imagery
+8,Chhendipada,21.085,84.8719,village,needs_imagery
+9,Handapa,20.9507,84.6861,village,needs_imagery
+10,Industrial,20.8731,85.0314,village,needs_imagery
+11,Jarapada,20.8828,84.8823,village,needs_imagery
+12,Kaniha,21.0963,85.0498,village,needs_imagery
+13,Katranga,20.5734,84.8466,village,needs_imagery
+14,Khannar,21.2658,85.1972,village,needs_imagery
+15,Khemala,21.3853,85.1619,village,needs_imagery
+16,Kiakata,20.8672,84.3227,village,needs_imagery
+17,Kishorenagar,20.9569,84.4711,village,needs_imagery
+18,Mahidharpur,20.6948,85.1802,village,needs_imagery
+19,N.T.P.C.,21.093,85.0866,village,needs_imagery
+20,NALCO,20.8535,85.1569,suburb,needs_imagery
+21,Pal Lahara,21.4339,85.1902,town,needs_imagery
+22,Purunakot,20.6434,84.8448,village,needs_imagery
+23,Rengali,21.2637,85.0201,town,needs_imagery
+24,Samal Barrage,21.0736,85.1386,village,needs_imagery
+25,Saradhapur,20.7989,85.0819,village,needs_imagery
+26,Sendha,21.159,84.8857,village,needs_imagery
+27,Sipur,21.1657,85.15,village,needs_imagery
+28,Talcher,20.9458,85.2112,town,needs_imagery
+29,Thakurgarh,20.8138,84.6313,village,needs_imagery
+30,Tikaraparha,20.6005,84.7873,village,needs_imagery
+31,Tippo,21.0664,85.1321,village,needs_imagery
+32,Tuluka,20.6038,84.9597,village,needs_imagery

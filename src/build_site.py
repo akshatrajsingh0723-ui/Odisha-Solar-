@@ -12,12 +12,16 @@ Files (compact: arrays of columns, short keys), all under site/data/:
   districts.json   per-district stats (same numbers as the Streamlit app's Priority list / District profile)
   districts.geojson, odisha.geojson   simplified boundaries (DataMeet CC BY 4.0, modified) - copied
   cells.json       rooftop grid (0.01 deg, about 1.1 km): candidate roofs, home-size roofs, roof m2, home roof m2
-  roofs.json       the listed large roofs (300 largest >= 500 m2 per district, after the default filters)
-  farms.json       every open-land patch (default land basis) with the default screening verdict
+  roofs.json       the listed large roofs (300 largest >= 500 m2 per district, after the default filters, the greenhouse /
+                   farm-shed shape rule and the roofs hidden by hand in app/data/roof_exclusions.csv)
+  farms.json       every open-land patch (default land basis) with the default screening verdict; for the patches that
+                   pass, the exact outline (app/data/farm_outlines.json, null when it could not be rebuilt) and the OSM
+                   ownership evidence (app/data/farm_ownership.csv: % of the site tagged private / public, tags, basis)
   solar.json       solar features mapped in OpenStreetMap (point inside each outline, plant site, position source)
   solar_geom.json  outlines of those features (and hand-drawn ones from data/corrections/solar_corrections.csv)
   review.json      for the map's Review mode: the validation samples' id columns, the label vocabularies and column
-                   orders (src/validation_common.py), and the correction file's columns (src/solar_positions.py)
+                   orders (src/validation_common.py), and the correction file's columns (src/solar_positions.py);
+                   for hiding large roofs: the columns, reasons and rows of app/data/roof_exclusions.csv (app/model.py)
   subs.json        OSM substations (as used by the app for the nearest-substation distance)
   cities.json      cities and towns (OSM) with the OSM-mapped solar within 5 km
   places.json      every OSM place name in Odisha, for search - copied from the app's site picker
@@ -123,6 +127,8 @@ def build(out: Path = OUT) -> dict:
     def reason(r) -> str:
         if r.area_ha < fp.min_area_ha:
             return "size"
+        if fp.land_basis == "open" and r.share_crop_pct > fp.max_crop_share_pct:
+            return "crop"
         if r.slope_p90_pct > fp.max_slope_pct:
             return "slope"
         if r.dist_substation_km > fp.max_substation_km:
@@ -133,18 +139,29 @@ def build(out: Path = OUT) -> dict:
             return "plant"
         return ""
 
+    # exact outlines (src/farm_outlines.py) and OSM ownership evidence (src/farm_ownership.py) of the sites that pass
+    outl = json.loads((ROOT / "app" / "data" / "farm_outlines.json").read_text(encoding="utf-8"))
+    own = pd.read_csv(ROOT / "app" / "data" / "farm_ownership.csv", keep_default_na=False).set_index("patch_id")
+    own_meta = json.loads((ROOT / "app" / "data" / "farm_ownership_meta.json").read_text(encoding="utf-8"))
     rows = []
     for r in allp.itertuples():
         ok = int(r.patch_id) in passed
         why = "" if ok else reason(r)
         if ok == bool(why):
             raise ValueError(f"patch {r.patch_id}: screening verdict and reason disagree")
-        rows.append([int(r.patch_id), _r(r.lat, 5), _r(r.lon, 5), _r(r.xmin, 5), _r(r.ymin, 5), _r(r.xmax, 5), _r(r.ymax, 5),
+        pid = int(r.patch_id)
+        shape = outl["outlines"].get(str(pid)) if ok else None  # None: the map shows a marker only, never a box
+        o = own.loc[pid] if ok and pid in own.index else None
+        rows.append([pid, _r(r.lat, 5), _r(r.lon, 5), _r(r.xmin, 5), _r(r.ymin, 5), _r(r.xmax, 5), _r(r.ymax, 5),
                      _r(r.area_ha, 2), didx[r.district], int(ok), why, _r(r.slope_p90_pct, 1), _r(r.dist_substation_km, 2),
                      _r(r.substation_kv, 1), int(bool(r.in_protected)), _r(r.dist_solar_plant_km, 2),
-                     _r(r.share_shrub_pct, 1), _r(r.share_grass_pct, 1), _r(r.share_bare_pct, 1), _r(r.share_crop_pct, 1)])
+                     _r(r.share_shrub_pct, 1), _r(r.share_grass_pct, 1), _r(r.share_bare_pct, 1), _r(r.share_crop_pct, 1),
+                     shape,
+                     None if o is None else _r(o["private_pct"], 1), None if o is None else _r(o["public_pct"], 1),
+                     "" if o is None else str(o["evidence"]), "" if o is None else str(o["basis"])])
     _dump({"cols": ["id", "lat", "lon", "x0", "y0", "x1", "y1", "ha", "d", "ok", "why", "slope", "sub_km", "kv", "prot",
-                    "plant_km", "shrub", "grass", "bare", "crop"], "rows": rows}, out / "farms.json")
+                    "plant_km", "shrub", "grass", "bare", "crop", "shape", "priv", "pub", "own_ev", "own_at"],
+           "rows": rows}, out / "farms.json")
 
     # ---- OSM solar features and substations ----
     osm = data["osm_solar"]
@@ -205,12 +222,16 @@ def build(out: Path = OUT) -> dict:
     _dump({"built_from": "src/build_site.py (app/model.py, app/farms.py, default assumptions)",
            "params": {k: v for k, v in vars(p).items()}, "farm_params": fp.as_dict(),
            "grid": {k: gm[k] for k in ("grid_deg", "lon0", "lat0", "big_min_m2", "top_n")},
+           "roof_filter": model.big_roof_removals(data, p),
            "max_radius_km": sa.MAX_RADIUS_KM, "city_radius_km": CITY_RADIUS_KM,
            "districts": names, "ghi": [_r(solar.loc[d, "ghi_kwh_m2_day"], 4) for d in names],
            "state": state,
            "as_on": {"osm_solar": m["osm_solar"]["as_on"], "tracker": m["tracker"]["as_on"],
                      "official": m["official_state"]["as_on"], "farms": fmeta.get("built")},
-           "farm_ha_per_mw_source": "MNRE Lok Sabha reply, PIB release 1941142 (20 Jul 2023): about four acres per MW"},
+           "farm_ha_per_mw_source": "MNRE Lok Sabha reply, PIB release 1941142 (20 Jul 2023): about four acres per MW",
+           "farm_outlines": {"built": outl["built"], **outl["checks"]},
+           "farm_ownership": {k: own_meta[k] for k in ("osm_base", "osm_areas_used", "sites", "sites_private",
+                                                       "sites_public", "caveat")}},
           out / "meta.json")
 
     # ---- boundaries and place names (copied) ----
@@ -228,7 +249,13 @@ def build(out: Path = OUT) -> dict:
            "farm": {"sample": sample(vc.FARM_CSV, vc.FARM_ID_COLUMNS), "columns": vc.FARM_COLUMNS,
                     "labels": {k: list(v) for k, v in vc.FARM_LABELS.items()}},
            "corrections": {"columns": solar_positions.CORR_COLUMNS, "actions": list(solar_positions.ACTIONS),
-                           "kinds": list(solar_positions.KINDS)}}, out / "review.json")
+                           "kinds": list(solar_positions.KINDS)},
+           "roof_exclusions": {"columns": model.ROOF_EXCL_COLUMNS, "reasons": list(model.ROOF_EXCL_REASONS),
+                               "file": f"app/data/{model.ROOF_EXCLUSIONS_FILE}",
+                               "rows": [[_r(v, 6) if c in ("lat", "lon") else _r(v, 1) if c == "area_in_meters" else str(v)
+                                         for c, v in zip(model.ROOF_EXCL_COLUMNS, r)]
+                                        for r in data["roof_exclusions"][model.ROOF_EXCL_COLUMNS].itertuples(index=False)]}},
+          out / "review.json")
     return {"cells": len(cells), "roofs": len(big), "farms": len(rows), "solar": len(osm), "subs": len(subs)}
 
 
