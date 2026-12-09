@@ -255,3 +255,13 @@ ul.recs { margin: 6px 0; padding-left: 18px; } ul.recs li { margin: 4px 0; }
 .leaflet-tooltip.shape-label { background: rgba(26, 20, 5, .78); color: #ffd166; border: 1px solid #f5b83d; font-weight: 700; padding: 2px 6px; box-shadow: none; }
 .leaflet-tooltip.shape-label::before { display: none; }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* the way into the custom solar area tool from the Solar farm and district panels */
+.draw-cta { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 12px; margin: 10px 0; border-radius: 12px; cursor: pointer;
+  border: 1px solid var(--farm); background: var(--farm-soft); color: var(--text); font: inherit; transition: transform .12s var(--ease), box-shadow .15s; }
+.draw-cta:hover { box-shadow: 0 0 0 2px var(--farm-soft); } .draw-cta:active { transform: scale(.99); }
+.draw-cta svg { width: 30px; height: 30px; flex: none; }
+.draw-cta b { display: block; font-size: 14px; } .draw-cta small { color: var(--muted); font-size: 12px; }
+/* rectangle tool: hold Space to move the map */
+.leaflet-container.drawing.pan-key, .leaflet-container.drawing.pan-key .leaflet-interactive { cursor: grab !important; }
+.leaflet-container.drawing.pan-key.leaflet-dragging, .leaflet-container.drawing.pan-key.leaflet-dragging .leaflet-interactive { cursor: grabbing !important; }

@@ -608,15 +608,20 @@ function drawFarmSite(f, layer) {
   return m;
 }
 /** Zoom to a candidate site, then a popup with its coordinates and the "Custom solar area" button. */
+let farmZoomN = 0;
 function zoomToFarm(f) {
   clearTimeout(state.clickTimer);
   map.closePopup();
   map.flyToBounds([[f.y0, f.x0], [f.y1, f.x1]], { paddingTopLeft: [40, 80], paddingBottomRight: [wide() ? 480 : 40, wide() ? 40 : window.innerHeight * 0.45],
                                                 maxZoom: 17, duration: 0.8 });
+  // the popup opens when the flight ends, unless by then the user has moved on: another site, the panel closed, another analysis
+  const n = ++farmZoomN, ctx = state.result || state.dview;
   let shown = false;
   const show = () => {
-    if (shown || state.draw) return;
+    map.off("moveend", show);
+    if (shown) return;
     shown = true;
+    if (state.draw || n !== farmZoomN || (state.result || state.dview) !== ctx) return;
     const coord = `${f.lat.toFixed(6)}, ${f.lon.toFixed(6)}`;
     L.popup({ minWidth: 260, maxWidth: 290, autoPanPaddingTopLeft: [20, 80], autoPanPaddingBottomRight: [wide() ? 480 : 20, 20] })
       .setLatLng([f.lat, f.lon]).setContent(`<div class="pick">
@@ -631,9 +636,12 @@ function zoomToFarm(f) {
 }
 
 // ---------------------------------------------------------------- custom solar area: draw rectangles or free shapes
-// Opened from a farm site's popup. Rectangle: click one corner, then the opposite corner. Free form: click each corner, then
-// click the first corner again, double-click, or press Enter. The tool stays on after each shape until Done (or Esc).
-// Shapes may not overlap or cross themselves (land would be counted twice or wrongly). Zooming out is limited while drawing.
+// Opened from a farm site's popup, or from the "Draw your own solar area" button of the Solar farm and district panels.
+// Rectangle: press and drag with the mouse (or click one corner, then the opposite corner; on a touch screen tap the two
+// corners). While the rectangle tool is on, a mouse drag draws instead of moving the map: hold Space and drag to move it.
+// Free form: click each corner, then click the first corner again, double-click, or press Enter. The tool stays on after
+// each shape until Done (or Esc). Shapes may not overlap or cross themselves (land would be counted twice or wrongly).
+// Zooming out is limited while drawing.
 const DRAW_MIN_ZOOM = 12;            // about 10 km across the screen: the widest view in which corners can still be placed well
 const SNAP_PX = 10;                  // a click this close to the first corner closes a free shape
 let zoomWarnAt = 0;
@@ -643,10 +651,31 @@ function warnZoom() {
   toast("You can't zoom out further while drawing. Press Done to leave the drawing tool, then zoom out.", 3500);
 }
 function onWheelDraw(e) { if (state.draw && e.deltaY > 0 && map.getZoom() <= map.getMinZoom() + 1e-6) warnZoom(); }
+// Was focus last moved with the keyboard (Tab)? Then Space and Enter press the focused button, as they normally do.
+let kbNav = false;
+document.addEventListener("keydown", (e) => { if (e.key === "Tab") kbNav = true; }, true);
+document.addEventListener("pointerdown", () => { kbNav = false; }, true);
+const typing = () => {               // a text field has focus: keys are typing, not drawing keys (a checkbox is not typing)
+  const a = document.activeElement;
+  if (!a) return false;
+  if (a.tagName === "INPUT") return !/^(checkbox|radio|range|button|submit|reset|color|file|image)$/i.test(a.type);
+  return /^(TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable;
+};
+const outsideMap = (f) => f && f !== document.body && !map.getContainer().contains(f);
 function onKeyDraw(e) {
-  if (!state.draw || document.activeElement === $("q")) return;
+  if (!state.draw || typing()) return;
+  if ((e.key === " " || e.code === "Space") && state.draw.tool === "rect") {   // hold Space to move the map with the mouse
+    const f = document.activeElement;
+    if (outsideMap(f)) {
+      if (kbNav) return;             // a keyboard user pressing the focused button (Done, Free form, ...)
+      f.blur();                      // a button last clicked with the mouse: Space moves the map instead of pressing it again
+    }
+    e.preventDefault();
+    if (!state.draw.panKey) { state.draw.panKey = true; map.getContainer().classList.add("pan-key"); }
+    return;
+  }
   if ((e.key === "-" || e.key === "_") && map.getZoom() <= map.getMinZoom() + 1e-6) warnZoom();
-  else if (e.key === "Enter" && state.draw.tool === "free") { e.preventDefault(); finishFree(); }
+  else if (e.key === "Enter" && state.draw.tool === "free" && !(kbNav && outsideMap(document.activeElement))) { e.preventDefault(); finishFree(); }
   else if (e.key === "Backspace" && state.draw.pts.length) { e.preventDefault(); state.draw.pts.pop(); drawPreviewShape(); renderCustom(); }
 }
 let pinchD = null;
@@ -656,35 +685,135 @@ function onTouchDraw(e) {            // a pinch that tries to go below the drawi
   if (pinchD !== null && d < pinchD - 8 && map.getZoom() <= map.getMinZoom() + 1e-6) warnZoom();
   pinchD = d;
 }
+function onKeyUpDraw(e) {
+  if (state.draw && (e.key === " " || e.code === "Space")) releasePanKey();
+}
+function releasePanKey() {
+  if (state.draw) state.draw.panKey = false;
+  map.getContainer().classList.remove("pan-key");
+}
 document.addEventListener("click", (e) => {
   if (state.draw && e.target.closest(".leaflet-control-zoom-out") && map.getZoom() <= map.getMinZoom() + 1e-6) warnZoom();
 });
 
+// Rectangle by press-and-drag (mouse or pen). The listener runs in the capture phase on pointerdown, before Leaflet sees the
+// mousedown, so the map's own dragging is switched off before it can start moving the map. A press that moves less than
+// DRAG_PX is an ordinary click and goes on to drawClick (the two-click rectangle). Touch keeps one-finger panning and tap-tap.
+const DRAG_PX = 6;
+function onDownDraw(e) {
+  const d = state.draw;
+  if (d) d.ignoreNextClick = false;   // a new press: its click is a real one (a click after a drag released off the map never came)
+  if (!d || d.tool !== "rect" || d.panKey || e.pointerType === "touch" || e.button !== 0) return;
+  if (e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.closest(".leaflet-control-container, .leaflet-popup")) return;
+  map._stop();                        // as Leaflet's own drag does: end a glide or flight first, or the start corner would slide
+  const at = map.mouseEventToContainerPoint(e);
+  d.drag = { id: e.pointerId, x: at.x, y: at.y, start: map.containerPointToLatLng(at), moved: false, pts: d.pts };
+  map.dragging.disable();
+  L.DomUtil.disableTextSelection();   // Leaflet's own drag did this; without it the drag would select the labels' text
+  window.addEventListener("pointermove", onDragMove, true);
+  window.addEventListener("pointerup", onDragUp, true);
+  window.addEventListener("pointercancel", onDragCancel, true);
+}
+/** The part of the map the open panel leaves uncovered, in map pixels from the top left (the panel sits right, or at the bottom). */
+function openMapArea() {
+  const sz = map.getSize(), s = $("sheet");
+  let w = sz.x, h = sz.y;
+  if (!s.hidden && !s.classList.contains("tucked")) {
+    const r = s.getBoundingClientRect(), c = map.getContainer().getBoundingClientRect();
+    if (wide()) w = Math.min(w, r.left - c.left - 4); else h = Math.min(h, r.top - c.top - 4);
+  }
+  return { w: Math.max(w, 0), h: Math.max(h, 0) };
+}
+function dragPoint(e, g) {
+  const r = map.getContainer().getBoundingClientRect(), a = openMapArea();
+  // a drag may leave the map or run under the panel: hold the corner on the edge of the map you can see
+  const w = g.x <= a.w ? a.w : r.width, h = g.y <= a.h ? a.h : r.height;
+  const p = L.point(Math.min(Math.max(e.clientX - r.left, 0), w), Math.min(Math.max(e.clientY - r.top, 0), h));
+  return { p, ll: map.containerPointToLatLng(p) };
+}
+function onDragMove(e) {
+  const d = state.draw, g = d?.drag;
+  if (!g || e.pointerId !== g.id) return;
+  const { p, ll } = dragPoint(e, g);
+  if (!g.moved && Math.hypot(p.x - g.x, p.y - g.y) < DRAG_PX) return;
+  g.moved = true;
+  d.pts = [[g.start.lat, g.start.lng]];
+  drawPreviewShape([ll.lat, ll.lng]);
+}
+function stopDrag() {
+  window.removeEventListener("pointermove", onDragMove, true);
+  window.removeEventListener("pointerup", onDragUp, true);
+  window.removeEventListener("pointercancel", onDragCancel, true);
+  if (state.draw) state.draw.drag = null;
+  map.dragging.enable();
+  L.DomUtil.enableTextSelection();
+}
+function onDragUp(e) {
+  const d = state.draw, g = d?.drag;
+  if (!g || e.pointerId !== g.id) return;
+  stopDrag();
+  if (!g.moved) return;                       // a plain click: Leaflet's click event places a corner (drawClick)
+  d.ignoreNextClick = true;           // the browser still fires a click after the drag: not a corner
+  const { ll } = dragPoint(e, g), a = g.start;
+  d.pts = [];
+  addShape("Rectangle", [[a.lat, a.lng], [a.lat, ll.lng], [ll.lat, ll.lng], [ll.lat, a.lng]]);
+}
+function onDragCancel(e) {
+  const d = state.draw, g = d?.drag;
+  if (!g || e.pointerId !== g.id) return;
+  stopDrag();
+  if (g.moved) { d.pts = g.pts; drawPreviewShape(); renderCustom(); }
+}
+/** Esc during a drag: drop the rectangle, and do not let the release that follows place a corner. */
+function cancelDrag() {
+  stopDrag();
+  const ignoreRelease = () => { if (state.draw) state.draw.ignoreNextClick = true; };
+  window.addEventListener("pointerup", ignoreRelease, { capture: true, once: true });
+  cancelShape();
+}
+
 function startDraw() {
   if (!state.D) { toast("The land data are still loading. Try again in a moment."); return; }
+  if (state.draw) { renderCustom(); return; }   // already on
   map.closePopup();
   if (!state.custom) state.custom = { shapes: [], layer: L.layerGroup().addTo(map), n: 0 };
   state.draw = { tool: state.custom.tool || "rect", pts: [], temp: L.layerGroup().addTo(map) };
-  if (map.getZoom() < DRAW_MIN_ZOOM) map.setZoom(DRAW_MIN_ZOOM);
+  if (map.getZoom() < DRAW_MIN_ZOOM) {
+    // zoom in around the middle of the map the panel leaves uncovered, so what the user was looking at stays in view. Not
+    // animated: setMinZoom below would otherwise zoom again around the centre of the whole map, which on a phone is under the panel.
+    const a = openMapArea();
+    map.setZoomAround(L.point(a.w / 2, a.h / 2), DRAW_MIN_ZOOM, { animate: false });
+  }
   map.setMinZoom(DRAW_MIN_ZOOM);
+  map.options.bounceAtZoomLimits = false;   // a pinch past the limit would otherwise throw the map far away on release
   map.getContainer().classList.add("drawing");
   map.on("mousemove", onMoveDraw);
   map.getContainer().addEventListener("wheel", onWheelDraw, { passive: true });
   map.getContainer().addEventListener("touchmove", onTouchDraw, { passive: true });
+  map.getContainer().addEventListener("pointerdown", onDownDraw, true);
   document.addEventListener("keydown", onKeyDraw);
+  document.addEventListener("keyup", onKeyUpDraw);
+  window.addEventListener("blur", releasePanKey);
   renderCustom();
 }
 /** Done (keep=true): leave the tool, keep the shapes and the totals. keep=false: the panel is closing. */
 function endDraw(keep) {
   if (!state.draw) return;
+  if (state.draw.drag) stopDrag();
+  releasePanKey();
   map.removeLayer(state.draw.temp);
   state.draw = null;
   map.setMinZoom(6);
+  map.options.bounceAtZoomLimits = true;
   map.getContainer().classList.remove("drawing");
   map.off("mousemove", onMoveDraw);
   map.getContainer().removeEventListener("wheel", onWheelDraw);
   map.getContainer().removeEventListener("touchmove", onTouchDraw);
+  map.getContainer().removeEventListener("pointerdown", onDownDraw, true);
   document.removeEventListener("keydown", onKeyDraw);
+  document.removeEventListener("keyup", onKeyUpDraw);
+  window.removeEventListener("blur", releasePanKey);
   if (keep) renderCustom();
 }
 function clearCustom() {
@@ -698,6 +827,7 @@ function setTool(tool) { state.custom.tool = tool; if (state.draw) { state.draw.
 const px = (ll) => map.latLngToContainerPoint(ll);
 function drawClick(lat, lon) {
   const d = state.draw, pt = [lat, lon];
+  if (d.ignoreNextClick) { d.ignoreNextClick = false; return; }   // the end of a drag
   if (d.tool === "rect") {
     if (!d.pts.length) { d.pts = [pt]; drawPreviewShape(pt); renderCustom(); return; }
     const a = d.pts[0];
@@ -759,9 +889,14 @@ function renderCustom() {
   const cu = state.custom, d = state.draw, shapes = cu.shapes, tool = d ? d.tool : cu.tool || "rect";
   const T = shapes.reduce((t, s) => ({ m2: t.m2 + s.area_m2, panel: t.panel + s.panel_m2, kwp: t.kwp + s.kwp, mods: t.mods + s.modules, kwh: t.kwh + s.kwh_year }),
                           { m2: 0, panel: 0, kwp: 0, mods: 0, kwh: 0 });
-  const how = tool === "rect" ? "Click one corner of the land, then the opposite corner."
-                              : "Click each corner of the land. Close the shape by clicking the first corner, double-clicking or pressing Enter.";
-  const step = d && d.pts.length ? (tool === "rect" ? "Now click the opposite corner (Esc cancels)." : `${d.pts.length} ${d.pts.length === 1 ? "corner" : "corners"} placed · Backspace removes the last · Esc cancels`) : "";
+  const mouse = matchMedia("(any-pointer: fine)").matches;
+  const finger = matchMedia("(any-pointer: coarse)").matches;   // a touch screen, perhaps beside a mouse or trackpad
+  const how = tool === "rect"
+    ? (mouse ? "Press and drag over the land to draw a rectangle (or click one corner, then the opposite corner). To move the map, hold <b>Space</b> and drag."
+               + (finger ? " With a finger: tap two corners; a finger drag moves the map." : "")
+             : "Tap one corner of the land, then the opposite corner.")
+    : "Click each corner of the land. Close the shape by clicking the first corner, double-clicking or pressing Enter.";
+  const step = d && d.pts.length ? (tool === "rect" ? `Now ${mouse ? "click" : "tap"} the opposite corner (${mouse ? "Esc cancels" : "tap Rectangle again to cancel"}).` : `${d.pts.length} ${d.pts.length === 1 ? "corner" : "corners"} placed · Backspace removes the last · Esc cancels`) : "";
   let html = d ? `<div class="seg" role="radiogroup" aria-label="Shape" style="margin-bottom:10px">
         <button role="radio" data-tool="rect" aria-checked="${tool === "rect"}">▭ Rectangle</button>
         <button role="radio" data-tool="free" aria-checked="${tool === "free"}">✎ Free form</button></div>
@@ -878,6 +1013,9 @@ function rooftopHTML(a) {
     Buildings: Google-Microsoft Open Buildings by VIDA (ODbL). Same method as the Streamlit app's Site analysis.</div>`;
 }
 
+/** The way into the custom solar area tool from a panel (it is also in each candidate site's popup). */
+const drawCTA = () => `<button class="draw-cta" type="button" data-draw="1">${FARM_SVG}<span><b>Draw your own solar area</b>
+    <small>Draw rectangles or free shapes on the land: total area, solar panel area and the electricity it would make</small></span></button>`;
 function farmHTML(a) {
   const D = state.D, P = D.P, meta = D.meta, f = a.farm, s = a.substation, fp = D.F;
   const why = {}; for (const p of a.farms_all) if (!p.ok) why[p.why] = (why[p.why] || 0) + 1;
@@ -892,6 +1030,7 @@ function farmHTML(a) {
       <div class="sub">${f.patches_any ? `${num(f.patches_any)} open-land ${f.patches_any === 1 ? "patch lies" : "patches lie"} here, but none passes the screening` : "No open-land patch of 20 ha or more has its centre in this circle"}.
       Try a bigger radius.</div></div>`;
   }
+  html += drawCTA();
   html += `<div class="grid2">
     <div class="stat farm"><div class="v">${num(f.patches)} / ${num(f.patches_any)}</div><div class="l">patches passing / all open-land patches here</div></div>
     <div class="stat"><div class="v">${s ? num(s.dist_km, 1) + " km" : "–"}</div><div class="l">to the nearest substation mapped in OSM${s && s.kv ? ` (${s.kv} kV)` : ""}</div></div></div>`;
@@ -927,11 +1066,8 @@ function showAnalysis() {
   body.querySelectorAll("[data-roof]").forEach((el) => el.addEventListener("click", () => {
     const b = a.big[+el.dataset.roof]; map.flyTo([b.lat, b.lon], 18, { duration: 0.8 });
   }));
-  body.querySelectorAll("[data-farm]").forEach((el) => el.addEventListener("click", () => {
-    const p = a.farms.find((x) => x.id === +el.dataset.farm);
-    map.flyToBounds([[p.y0, p.x0], [p.y1, p.x1]], { paddingTopLeft: [40, 80], paddingBottomRight: [wide() ? 480 : 40, 40], maxZoom: 16, duration: 0.8 });
-    const m = farmMarkers.get(p.id); if (m) setTimeout(() => m.openTooltip(), 900);
-  }));
+  body.querySelectorAll("[data-farm]").forEach((el) => el.addEventListener("click", () => zoomToFarm(a.farms.find((x) => x.id === +el.dataset.farm))));
+  body.querySelector("[data-draw]")?.addEventListener("click", startDraw);
 }
 
 // ---------------------------------------------------------------- double-click: everything in one district
@@ -1009,6 +1145,7 @@ function showDistrictSheet(a) {
       <div class="sub">${num(d.candidates)} candidate roofs (${num(a.roofs.home)} home-size, ${num(a.roofs.larger)} larger) · about ${kwh(d.potential_gwh * 1e6)} a year · upper bound</div></div>
     <div class="hero"><div class="big" style="color:var(--farm)">${num(d.farm_mw)} <small>MW possible as solar farms</small></div>
       <div class="sub">${num(d.farm_patches)} of ${num(d.farm_patches_all)} open-land patches pass the screening (${num(d.farm_ha)} ha) · about ${kwh(d.farm_gwh * 1e6)} a year</div></div>
+    ${drawCTA()}
     <div class="note">Two separate possibilities on different land, so they are not added together. Both are drawn on the map: click any spot,
       roof or site for its exact coordinates; click a farm site to zoom in and draw your own solar area.</div>
     <div class="grid2">
@@ -1044,6 +1181,7 @@ function showDistrictSheet(a) {
   body.querySelectorAll("[data-roof]").forEach((el) => el.addEventListener("click", () => {
     const b = a.big[+el.dataset.roof]; map.flyTo([b.lat, b.lon], 18, { duration: 0.8 });
   }));
+  body.querySelector("[data-draw]")?.addEventListener("click", startDraw);
 }
 
 function showState() {
@@ -1116,7 +1254,7 @@ $("l-subs").addEventListener("change", (e) => { drawSubs(e.target.checked).catch
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || document.activeElement === $("q")) return;
   if (!$("layers").hidden) { setLayers(false); return; }
-  if (state.draw) { if (state.draw.pts.length) cancelShape(); else endDraw(true); return; }
+  if (state.draw) { if (state.draw.drag) cancelDrag(); else if (state.draw.pts.length) cancelShape(); else endDraw(true); return; }
   if (state.popupOpen) { map.closePopup(); return; }   // (a closing popup stays in the DOM while it fades, so track it)
   if (state.review) { review.escape(); return; }       // Esc cancels the current review step, never the whole review
   if (state.sheet) closeSheet();
@@ -1182,7 +1320,13 @@ function choose(it) {
   if (!inOdisha(it.lat, it.lon)) { toast("That point is outside Odisha (about 17.8–22.6 °N, 81.4–87.5 °E)."); return; }
   q.value = it.name;
   const label = it.type === "district" ? `${it.name} (district centre)` : it.type === "coordinates" ? `Point ${it.name}` : `${it.name} (${it.type}, ${it.dist})`;
-  map.flyTo([it.lat, it.lon], it.type === "district" ? 9 : 12, { duration: 0.9 });
+  let z = it.type === "district" ? 9 : 12;
+  if (state.draw) {                  // while drawing, a search only moves the map, and not below the drawing zoom limit
+    if (z < map.getMinZoom()) { z = map.getMinZoom(); warnZoom(); }
+    map.flyTo([it.lat, it.lon], z, { duration: 0.9 });
+    return;
+  }
+  map.flyTo([it.lat, it.lon], z, { duration: 0.9 });
   map.once("moveend", () => pickPoint(it.lat, it.lon, label));
 }
 let searchTimer = null;
