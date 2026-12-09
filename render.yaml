@@ -1,0 +1,10 @@
+# Render Blueprint for the Odisha Solar Map: a free static site, no server, no secrets.
+# Render: New > Blueprint > connect this GitHub repo > Apply.
+services:
+  - type: web
+    name: odisha-solar-map
+    runtime: static
+    branch: main
+    buildCommand: echo "static site, no build step"
+    staticPublishPath: ./site
+    autoDeploy: true
